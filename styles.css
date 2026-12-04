@@ -64,7 +64,7 @@ button.big { width: 100%; padding: 14px; font-size: 1.05rem; }
 #loading-screen p { color: var(--muted); font-size: .95rem; margin: 14px 0 0; }
 #loading-screen.done { opacity: 0; pointer-events: none; }
 /* Banner do topo da página inicial: logo contida, fundo branco limpo. */
-.brand-banner { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-top: 8px; display: flex; justify-content: center; }
+.brand-banner { position: sticky; top: 0; z-index: 5; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-top: 8px; display: flex; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
 .brand-banner img { display: block; width: 100%; max-width: 560px; max-height: 150px; object-fit: contain; }
 @media (max-width: 600px) {
   .brand-banner img { max-height: 110px; }
