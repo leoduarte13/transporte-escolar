@@ -1,6 +1,14 @@
 :root { --navy: #1e2a4a; --amber: #f5a623; --teal: #0f766e; --green: #e6f4f1; --ink: #1f2937; --muted: #6b7280; --line: #e5e7eb; --red: #dc2626; }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: #f3f4f6; }
+/* Página inicial: imagem EDUCAS na página toda (cover), com véu branco leve
+   por cima para o texto não brigar com a imagem. A logo fica visível ao
+   redor do painel. O build embute a imagem como data URI no arquivo único. */
+body { background-image: linear-gradient(rgba(255,255,255,.55), rgba(255,255,255,.62)), url("assets/educas-transportes.jpg"); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed; }
+/* Painel da página inicial: centralizado verticalmente, encaixado na tela. */
+#view-home { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; }
+#view-home h1, #view-home > .muted { text-shadow: 0 1px 3px rgba(255,255,255,.9); }
+#goto-parent { background: rgba(255,255,255,.88); border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.10); }
 .hidden { display: none !important; }
 .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
 h1 { font-size: 1.4rem; margin: 0 0 4px; }
@@ -14,7 +22,7 @@ header.top.admin { background: var(--navy); }
 header.top.parent { background: var(--teal); }
 header.top .wrap { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 header.top p { margin: 2px 0 0; opacity: .85; font-size: .9rem; }
-.cardbox { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-top: 16px; }
+.cardbox { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-top: 16px; box-shadow: 0 12px 32px rgba(0,0,0,.16); }
 label { display: block; font-size: .9rem; font-weight: 600; margin: 12px 0 4px; }
 input, select, textarea { width: 100%; padding: 11px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 1rem; background: #fff; }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--amber); border-color: var(--amber); }
@@ -63,11 +71,10 @@ button.big { width: 100%; padding: 14px; font-size: 1.05rem; }
 @keyframes spin { to { transform: rotate(360deg); } }
 #loading-screen p { color: var(--muted); font-size: .95rem; margin: 14px 0 0; }
 #loading-screen.done { opacity: 0; pointer-events: none; }
-/* Banner do topo da página inicial: logo contida, fundo branco limpo. */
-.brand-banner { position: sticky; top: 0; z-index: 5; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-top: 8px; display: flex; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
-.brand-banner img { display: block; width: 100%; max-width: 560px; max-height: 150px; object-fit: contain; }
+/* A imagem de fundo já cobre a página inicial inteira; não há mais banner
+   separado com a logo (duplicaria a imagem). A tela de loading continua com
+   a logo contida em fundo branco. */
 @media (max-width: 600px) {
-  .brand-banner img { max-height: 110px; }
-  .brand-banner { padding: 8px 10px; }
+  body { background-attachment: scroll; }
 }
-footer { text-align: center; color: var(--muted); font-size: .82rem; padding: 24px 12px; }
+footer { text-align: center; color: #374151; font-size: .82rem; padding: 24px 12px; background: rgba(255,255,255,.75); }
