@@ -17,10 +17,11 @@
 
 <!-- PÁGINA INICIAL: só o administrador. O acesso do responsável é só um texto embaixo. -->
 <main id="view-home" class="wrap">
-  <h1>🚌 Transporte Escolar</h1>
+  <h1>Transporte Escolar</h1>
   <p class="muted">Gestão de alunos, contratos e pagamentos via Pix.</p>
 
   <div class="cardbox" id="admin-setup">
+    <button type="button" class="backbtn" id="back-home-admin-setup">← Voltar</button>
     <h2>Criar o administrador</h2>
     <p class="muted">Primeira entrada: crie seu usuário e senha de administrador.</p>
     <form id="admin-setup-form">
@@ -36,6 +37,7 @@
   </div>
 
   <div class="cardbox hidden" id="admin-login-form">
+    <button type="button" class="backbtn" id="back-home-admin-login">← Voltar</button>
     <h2>Entrar como administrador</h2>
     <form id="admin-login-form-inner">
       <label for="admin-user">Usuário</label>
@@ -55,7 +57,8 @@
 
 <!-- LOGIN DOS PAIS: sem caminho de volta ao admin -->
 <main id="view-parent-login" class="wrap hidden">
-  <h1>🚌 Transporte Escolar</h1>
+  <button type="button" class="backbtn" id="back-home-parent">← Voltar</button>
+  <h1>Transporte Escolar</h1>
   <p class="muted">Área dos Pais</p>
   <div class="cardbox">
     <h2>Acesso do responsável</h2>
@@ -248,7 +251,7 @@
 </div>
 
 <div class="toast" id="toast" role="status"></div>
-<footer>Transporte Escolar — os dados ficam salvos neste navegador. Começando do zero: cadastre o administrador, a chave Pix e os primeiros alunos.</footer>
+<footer>Transporte Escolar — os dados ficam salvos no servidor e aparecem em todos os aparelhos. Começando do zero: cadastre o administrador, a chave Pix e os primeiros alunos.</footer>
 
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/qrcode_UTF8.js"></script>

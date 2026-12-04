@@ -1,14 +1,18 @@
-:root { --navy: #1e2a4a; --amber: #f5a623; --teal: #0f766e; --green: #e6f4f1; --ink: #1f2937; --muted: #6b7280; --line: #e5e7eb; --red: #dc2626; }
+:root { --navy: #1d4ed8; --blue: #1d4ed8; --amber: #eab308; --yellow: #facc15; --teal: #1d4ed8; --green: #dbeafe; --ink: #1f2937; --muted: #6b7280; --line: #e5e7eb; --red: #dc2626; }
+/* Cores do projeto: AZUL (#1d4ed8) e AMARELO (#eab308 / #facc15). Sem laranja e sem verde-azulado. */
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: #f3f4f6; }
-/* Página inicial: imagem EDUCAS na página toda (cover), com véu branco leve
-   por cima para o texto não brigar com a imagem. A logo fica visível ao
-   redor do painel. O build embute a imagem como data URI no arquivo único. */
-body { background-image: linear-gradient(rgba(255,255,255,.55), rgba(255,255,255,.62)), url("assets/educas-transportes.jpg"); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed; }
+/* Página inicial: imagem EDUCAS na página toda (cover), bem visível como
+   enviada, com véu branco bem leve (só o suficiente para o texto não
+   brigar com a imagem). A logo fica visível ao redor do painel. O build
+   embute a imagem como data URI no arquivo único. */
+body { background-image: linear-gradient(rgba(255,255,255,.15), rgba(255,255,255,.20)), url("assets/educas-transportes.jpg"); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed; }
 /* Painel da página inicial: centralizado verticalmente, encaixado na tela. */
 #view-home { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; }
-#view-home h1, #view-home > .muted { text-shadow: 0 1px 3px rgba(255,255,255,.9); }
+#view-home h1, #view-home > .muted { text-shadow: 0 1px 4px rgba(255,255,255,.95); }
 #goto-parent { background: rgba(255,255,255,.88); border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.10); }
+.backbtn { background: #fff; color: var(--blue); border: 1px solid var(--blue); padding: 8px 14px; margin: 0 0 4px; font-size: .95rem; font-weight: 700; }
+.backbtn:hover { background: var(--yellow); color: #111; border-color: var(--yellow); }
 .hidden { display: none !important; }
 .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
 h1 { font-size: 1.4rem; margin: 0 0 4px; }
@@ -77,4 +81,4 @@ button.big { width: 100%; padding: 14px; font-size: 1.05rem; }
 @media (max-width: 600px) {
   body { background-attachment: scroll; }
 }
-footer { text-align: center; color: #374151; font-size: .82rem; padding: 24px 12px; background: rgba(255,255,255,.75); }
+footer { text-align: center; color: #374151; font-size: .82rem; padding: 24px 12px; background: rgba(255,255,255,.55); }
