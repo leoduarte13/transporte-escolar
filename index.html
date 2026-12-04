@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transporte Escolar</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- PÁGINA INICIAL: só o administrador. O acesso do responsável é só um texto embaixo. -->
+<main id="view-home" class="wrap">
+  <h1>🚌 Transporte Escolar</h1>
+  <p class="muted">Gestão de alunos, contratos e pagamentos via Pix.</p>
+
+  <div class="cardbox" id="admin-setup">
+    <h2>Criar o administrador</h2>
+    <p class="muted">Primeira entrada: crie seu usuário e senha de administrador.</p>
+    <form id="admin-setup-form">
+      <label for="setup-user">Usuário</label>
+      <input id="setup-user" autocomplete="username" required>
+      <label for="setup-pass">Senha</label>
+      <div class="passwrap">
+        <input id="setup-pass" type="password" autocomplete="new-password" required>
+        <button type="button" class="eye" data-for="setup-pass">👁 Mostrar</button>
+      </div>
+      <button class="big" type="submit">Criar administrador</button>
+    </form>
+  </div>
+
+  <div class="cardbox hidden" id="admin-login-form">
+    <h2>Entrar como administrador</h2>
+    <form id="admin-login-form-inner">
+      <label for="admin-user">Usuário</label>
+      <input id="admin-user" autocomplete="username" required>
+      <label for="admin-pass">Senha</label>
+      <div class="passwrap">
+        <input id="admin-pass" type="password" autocomplete="current-password" required>
+        <button type="button" class="eye" data-for="admin-pass">👁 Mostrar</button>
+      </div>
+      <button class="big" type="submit">Entrar como administrador</button>
+    </form>
+  </div>
+
+  <div class="divider" aria-hidden="true"></div>
+  <button type="button" class="linklike" id="goto-parent">Entrar como responsável</button>
+</main>
+
+<!-- LOGIN DOS PAIS: sem caminho de volta ao admin -->
+<main id="view-parent-login" class="wrap hidden">
+  <h1>🚌 Transporte Escolar</h1>
+  <p class="muted">Área dos Pais</p>
+  <div class="cardbox">
+    <h2>Acesso do responsável</h2>
+    <div class="tabs">
+      <button type="button" class="tab active" id="parent-tab-login">Já tenho conta</button>
+      <button type="button" class="tab" id="parent-tab-register">Criar minha conta</button>
+    </div>
+    <form id="parent-login-form">
+      <label for="parent-login-id">Telefone ou CPF</label>
+      <input id="parent-login-id" inputmode="numeric" autocomplete="username" required>
+      <label for="parent-login-pass">Senha</label>
+      <div class="passwrap">
+        <input id="parent-login-pass" type="password" autocomplete="current-password" required>
+        <button type="button" class="eye" data-for="parent-login-pass">👁 Mostrar</button>
+      </div>
+      <button class="big green" type="submit">Entrar</button>
+    </form>
+    <form id="parent-register-form" class="hidden">
+      <label for="reg-name">Nome completo do responsável</label>
+      <input id="reg-name" autocomplete="name" required>
+      <label for="reg-phone">Telefone (com DDD)</label>
+      <input id="reg-phone" inputmode="tel" autocomplete="tel" required>
+      <label for="reg-cpf">CPF</label>
+      <input id="reg-cpf" inputmode="numeric" required>
+      <label for="reg-pass">Senha</label>
+      <div class="passwrap">
+        <input id="reg-pass" type="password" autocomplete="new-password" required>
+        <button type="button" class="eye" data-for="reg-pass">👁 Mostrar</button>
+      </div>
+      <label for="reg-pass2">Confirmar senha</label>
+      <div class="passwrap">
+        <input id="reg-pass2" type="password" autocomplete="new-password" required>
+        <button type="button" class="eye" data-for="reg-pass2">👁 Mostrar</button>
+      </div>
+      <button class="big green" type="submit">Criar conta e entrar</button>
+    </form>
+  </div>
+</main>
+
+<!-- PAINEL DO ADMINISTRADOR -->
+<div id="view-admin" class="hidden">
+  <header class="top admin"><div class="wrap">
+    <div><h1>Painel do Administrador</h1><p>Transporte Escolar</p></div>
+    <button type="button" class="secondary" id="admin-logout">Sair</button>
+  </div></header>
+  <main class="wrap">
+    <div class="tabs">
+      <button type="button" class="tab active" data-tab="overview">Visão geral</button>
+      <button type="button" class="tab" data-tab="students">Alunos</button>
+      <button type="button" class="tab" data-tab="contracts">Contratos</button>
+      <button type="button" class="tab" data-tab="invoices">Faturas</button>
+      <button type="button" class="tab" data-tab="settings">Configurações</button>
+    </div>
+
+    <section id="tab-overview"><div id="overview"></div></section>
+
+    <section id="tab-students" class="hidden">
+      <h2>Alunos</h2>
+      <p class="muted">O cadastro de aluno é feito pelos pais, na Área dos Pais. Aqui você só vê as informações, edita e exclui.</p>
+      <input id="student-search" placeholder="Buscar por aluno, responsável ou escola...">
+      <div id="admin-students"></div>
+      <div class="cardbox hidden" id="student-editor">
+        <h3>Editar aluno</h3>
+        <form id="student-editor-form">
+          <input type="hidden" id="edit-student-id">
+          <label for="edit-name">Nome do aluno</label><input id="edit-name" required>
+          <label for="edit-school">Escola</label><input id="edit-school">
+          <label for="edit-shift">Turno</label><input id="edit-shift" placeholder="Manhã, tarde ou integral">
+          <label for="edit-pickup">Endereço de embarque</label><input id="edit-pickup">
+          <label for="edit-dropoff">Endereço de desembarque</label><input id="edit-dropoff">
+          <label><input type="checkbox" id="edit-active" style="width:auto"> Aluno ativo</label>
+          <button type="submit">Salvar alterações</button>
+          <button type="button" class="secondary" id="student-editor-cancel">Cancelar</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="tab-contracts" class="hidden">
+      <h2>Contratos</h2>
+      <div class="cardbox">
+        <h3>Criar contrato</h3>
+        <form id="contract-form">
+          <label for="contract-student">Aluno</label><select id="contract-student"></select>
+          <label for="contract-clauses">Cláusulas do contrato</label>
+          <textarea id="contract-clauses" rows="4">Contrato de prestação de serviço de transporte escolar. O responsável autoriza o transporte do aluno nos dias letivos, nos endereços de embarque e desembarque cadastrados, e se compromete com o pagamento mensal até o vencimento.</textarea>
+          <button type="submit">Criar contrato</button>
+        </form>
+      </div>
+      <div id="admin-contracts"></div>
+    </section>
+
+    <section id="tab-invoices" class="hidden">
+      <h2>Faturas</h2>
+      <div class="cardbox">
+        <h3>Criar fatura avulsa</h3>
+        <form id="invoice-form">
+          <label for="invoice-student">Aluno</label><select id="invoice-student"></select>
+          <label for="invoice-amount">Valor (R$)</label><input id="invoice-amount" inputmode="decimal" placeholder="250,00" required>
+          <label for="invoice-due">Vencimento</label><input id="invoice-due" type="date" required>
+          <label for="invoice-ref">Referência</label><input id="invoice-ref" placeholder="Mensalidade 12/2026">
+          <button type="submit">Criar fatura</button>
+        </form>
+      </div>
+      <div class="cardbox">
+        <h3>Gerar mensalidades em lote</h3>
+        <p class="muted">Cria uma fatura para todos os alunos ativos, com o valor padrão das Configurações.</p>
+        <label for="batch-ref">Referência</label><input id="batch-ref" placeholder="Mensalidade 12/2026">
+        <label for="batch-due">Vencimento</label><input id="batch-due" type="date">
+        <button type="button" id="batch-invoices">Gerar mensalidades do mês</button>
+      </div>
+      <div id="admin-invoices"></div>
+    </section>
+
+    <section id="tab-settings" class="hidden">
+      <h2>Configurações</h2>
+      <div class="cardbox">
+        <h3>Pix</h3>
+        <form id="settings-form">
+          <label for="set-pix-type">Tipo da chave Pix</label>
+          <select id="set-pix-type">
+            <option value="cpf">CPF</option>
+            <option value="cnpj">CNPJ</option>
+            <option value="telefone">Telefone</option>
+            <option value="email">E-mail</option>
+            <option value="aleatoria">Chave aleatória</option>
+          </select>
+          <label for="set-pix-key">Chave Pix</label><input id="set-pix-key" placeholder="Ex.: CPF, telefone com DDD ou e-mail">
+          <p id="pix-warning" class="hint"></p>
+          <label for="set-receiver">Nome do recebedor</label><input id="set-receiver" placeholder="Nome que aparece no Pix">
+          <label for="set-city">Cidade do recebedor</label><input id="set-city" placeholder="Ex.: Londrina">
+          <label for="set-amount">Valor padrão da mensalidade (R$)</label><input id="set-amount" inputmode="decimal" placeholder="250,00">
+          <label for="set-dueday">Dia do vencimento</label><input id="set-dueday" type="number" min="1" max="28" value="10">
+          <button type="submit">Salvar configurações</button>
+        </form>
+      </div>
+      <div class="cardbox">
+        <h3>Trocar senha do administrador</h3>
+        <form id="change-pass-form">
+          <label for="cur-pass">Senha atual</label>
+          <div class="passwrap"><input id="cur-pass" type="password" required><button type="button" class="eye" data-for="cur-pass">👁 Mostrar</button></div>
+          <label for="new-pass">Nova senha</label>
+          <div class="passwrap"><input id="new-pass" type="password" required><button type="button" class="eye" data-for="new-pass">👁 Mostrar</button></div>
+          <button type="submit">Trocar senha</button>
+        </form>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ÁREA DOS PAIS -->
+<div id="view-parent" class="hidden">
+  <header class="top parent"><div class="wrap">
+    <div><h1>Área dos Pais</h1><p id="parent-name"></p></div>
+    <button type="button" class="secondary" id="parent-logout">Sair da conta</button>
+  </div></header>
+  <main class="wrap">
+    <h2>Meus alunos</h2>
+    <div id="parent-students"></div>
+    <div class="cardbox">
+      <h3>Cadastrar aluno</h3>
+      <form id="student-form">
+        <label for="st-name">Nome do aluno</label><input id="st-name" required>
+        <label for="st-school">Escola</label><input id="st-school">
+        <label for="st-shift">Turno</label><input id="st-shift" placeholder="Manhã, tarde ou integral">
+        <label for="st-pickup">Endereço de embarque</label><input id="st-pickup">
+        <label for="st-dropoff">Endereço de desembarque</label><input id="st-dropoff">
+        <button class="big green" type="submit">Cadastrar meu filho</button>
+      </form>
+    </div>
+    <h2>Contratos para assinar</h2>
+    <div id="parent-contracts"></div>
+    <h2>Minhas faturas</h2>
+    <p class="hint">Não há confirmação automática do banco sem gateway de pagamento. Depois de pagar no app do banco, toque em "Já paguei no banco" e o administrador confirma o recebimento.</p>
+    <div id="parent-invoices"></div>
+  </main>
+</div>
+
+<!-- ASSINATURA À MÃO -->
+<div id="sign-modal" class="modal hidden">
+  <div class="cardbox">
+    <h2>Assinar contrato</h2>
+    <p class="muted">Assine com o dedo ou o mouse, como se fosse com caneta.</p>
+    <canvas id="sign-canvas" width="480" height="180"></canvas>
+    <label for="sign-name">Nome de quem assina</label><input id="sign-name">
+    <label for="sign-cpf">CPF de quem assina</label><input id="sign-cpf" inputmode="numeric">
+    <button class="green" type="button" id="sign-confirm">Confirmar assinatura</button>
+    <button type="button" class="secondary" id="sign-clear">Limpar</button>
+    <button type="button" class="secondary" id="sign-cancel">Cancelar</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<footer>Transporte Escolar — os dados ficam salvos neste navegador. Começando do zero: cadastre o administrador, a chave Pix e os primeiros alunos.</footer>
+
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/qrcode_UTF8.js"></script>
+<script src="app.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
