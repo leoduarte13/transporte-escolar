@@ -31,6 +31,13 @@ próprio e independente (arquivos estáticos, sem backend).
   confirmação". Só vira "Pago" quando o administrador confere o extrato e toca em
   "Confirmar recebimento" (ou "Não recebi", para voltar a pendente). Não há
   confirmação automática do banco sem gateway de pagamento.
+- **Identidade EDUCAS Transportes:** a logo (`assets/educas-transportes.jpg`)
+  aparece como tela de loading centralizada e contida em fundo limpo (branco,
+  com detalhes amarelo e preto), com indicador de carregamento discreto — some
+  sozinha após carregar, ou ao tocar. Na página inicial, a logo aparece como
+  banner contido no topo, acima do cartão branco de login; nunca vai atrás do
+  texto. No celular e no PC a imagem aparece inteira, sem cortar, esticar ou
+  distorcer. O build embute a imagem no `dist/index.html` como data URI.
 
 ## Como rodar
 

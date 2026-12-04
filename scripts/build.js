@@ -13,6 +13,10 @@ const app = read('app.js');
 const ui = read('ui.js');
 const qr = read('vendor/qrcode.js');
 const qrUtf8 = read('vendor/qrcode_UTF8.js');
+// Logo EDUCAS: embutida como data URI no arquivo único, para o deploy de
+// arquivo único funcionar sem depender de um segundo arquivo no Pages.
+const logoB64 = fs.readFileSync(path.join(root, 'assets', 'educas-transportes.jpg')).toString('base64');
+const logoURI = 'data:image/jpeg;base64,' + logoB64;
 
 function inline(html, tag, content) {
   // Usar função de reposição: o conteúdo pode conter sequências como $' que
@@ -24,6 +28,9 @@ html = inline(html, '<script src="vendor/qrcode.js"></script>', '<script>\n' + q
 html = inline(html, '<script src="vendor/qrcode_UTF8.js"></script>', '<script>\n' + qrUtf8 + '\n</script>');
 html = inline(html, '<script src="app.js"></script>', '<script>\n' + app + '\n</script>');
 html = inline(html, '<script src="ui.js"></script>', '<script>\n' + ui + '\n</script>');
+// Embute a logo (tela de loading e fundo da página inicial) no arquivo único.
+html = html.split('src="assets/educas-transportes.jpg"').join('src="' + logoURI + '"');
+html = html.split('url("assets/educas-transportes.jpg")').join('url("' + logoURI + '")');
 
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist/index.html'), html);

@@ -33,6 +33,12 @@ function show(id) {
   });
   window.scrollTo(0, 0);
 }
+/* Tela de loading: some sozinha depois de carregar, ou ao tocar nela. */
+function hideLoading() {
+  var el = $('loading-screen'); if (!el) return;
+  el.classList.add('done');
+  setTimeout(function () { el.style.display = 'none'; }, 600);
+}
 function toast(msg, ok) {
   var t = $('toast'); if (!t) return;
   t.textContent = msg; t.className = 'toast show ' + (ok === false ? 'err' : 'ok');
@@ -313,6 +319,10 @@ function closeSignPad() { $('sign-modal').classList.add('hidden'); signContractI
 
 /* ---------- eventos ---------- */
 document.addEventListener('DOMContentLoaded', function () {
+  // Loading: sai sozinha após carregar (mín. 1,2s para a logo ser vista) ou ao tocar.
+  var loading = $('loading-screen');
+  if (loading) loading.addEventListener('click', hideLoading);
+  setTimeout(hideLoading, 1400);
   // Página inicial
   $('goto-parent').addEventListener('click', renderParentLogin);
   $('admin-setup-form').addEventListener('submit', async function (e) {
