@@ -1,5 +1,13 @@
-/* Gera dist/index.html (arquivo único) e worker.js para a Cloudflare.
+/* Gera dist/index.html (arquivo único) e _worker.js para a Cloudflare.
  * Uso: node scripts/build.js
+ *
+ * O _worker.js empacota a lógica da API (functions/api/[[route]].js,
+ * Pages Function + binding D1 "DB") com um roteador: /api/* vai para a API
+ * (JSON) e todo o resto é servido dos assets estáticos via env.ASSETS
+ * (com fallback para /index.html em caminhos sem extensão, SPA).
+ * O upload direto pela API da Cloudflare NÃO compila a pasta functions/;
+ * por isso o deploy precisa enviar o _worker.js no formulário de criação
+ * do deployment — sem ele, /api/status devolve o HTML do app.
  */
 const fs = require('fs');
 const path = require('path');
@@ -35,12 +43,37 @@ html = html.split('url("assets/educas-transportes.jpg")').join('url("' + logoURI
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist/index.html'), html);
 
-const worker = 'const HTML = ' + JSON.stringify(html) + ';\n' +
+// Empacota a API num _worker.js (a API é a fonte única da verdade; o
+// _worker.js é gerado a partir dela a cada build).
+const apiSrc = read('functions/api/[[route]].js')
+  .replace('export async function onRequest', 'async function onRequest');
+if (!apiSrc.includes('async function onRequest(context)')) {
+  throw new Error('functions/api/[[route]].js não exporta onRequest como esperado');
+}
+const worker = apiSrc + '\n' +
   'export default {\n' +
-  '  async fetch(request) {\n' +
-  '    return new Response(HTML, { headers: { "content-type": "text/html;charset=utf-8", "cache-control": "no-cache" } });\n' +
-  '  }\n' +
+  '  async fetch(request, env, ctx) {\n' +
+  '    const url = new URL(request.url);\n' +
+  '    const segments = url.pathname.split("/").filter(Boolean);\n' +
+  '    if (segments.length > 0 && segments[0] === "api") {\n' +
+  '      return onRequest({\n' +
+  '        request, env,\n' +
+  '        params: { route: segments.slice(1) },\n' +
+  '        waitUntil: ctx && ctx.waitUntil ? ctx.waitUntil.bind(ctx) : function () {},\n' +
+  '        next: async function () { return new Response("Not found", { status: 404 }); },\n' +
+  '        data: {},\n' +
+  '      });\n' +
+  '    }\n' +
+  '    const res = await env.ASSETS.fetch(request);\n' +
+  '    if (res.status === 404) {\n' +
+  '      const last = segments[segments.length - 1] || "";\n' +
+  '      if (last.indexOf(".") === -1) {\n' +
+  '        return env.ASSETS.fetch(new Request(new URL("/index.html", url), request));\n' +
+  '      }\n' +
+  '    }\n' +
+  '    return res;\n' +
+  '  },\n' +
   '};\n';
-fs.writeFileSync(path.join(root, 'worker.js'), worker);
+fs.writeFileSync(path.join(root, '_worker.js'), worker);
 console.log('dist/index.html:', Buffer.byteLength(html), 'bytes');
-console.log('worker.js:', Buffer.byteLength(worker), 'bytes');
+console.log('_worker.js:', Buffer.byteLength(worker), 'bytes');

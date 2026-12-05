@@ -9,6 +9,10 @@ próprio e independente, com backend compartilhado na Cloudflare (Pages Function
   students, contracts, invoices, sessions) e são os mesmos em qualquer aparelho:
   o admin e os pais veem os mesmos alunos, contratos e faturas.
 - API em `functions/api/[[route]].js` (21 endpoints, `GET /api/status` para checar).
+  O upload direto pela API da Cloudflare não compila a pasta `functions/`:
+  `node scripts/build.js` empacota a API num `_worker.js` na raiz, e o deploy
+  envia esse `_worker.js` no formulário de criação do deployment (ele roteia
+  `/api/*` para a API e o resto para os assets via `env.ASSETS`).
 - Senhas com PBKDF2-SHA256 e sessões com token (30 dias). Pais veem só os
   próprios filhos.
 

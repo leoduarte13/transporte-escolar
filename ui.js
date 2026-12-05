@@ -42,7 +42,13 @@ function api(path, opts) {
   var headers = { 'Content-Type': 'application/json' };
   var token = getToken();
   if (opts.auth !== false && token) headers['Authorization'] = 'Bearer ' + token;
-  return fetch('/api' + path, {
+  // Todas as chamadas passam o caminho já com "/api/..." (ex.: '/api/status').
+  // Sem normalizar, o fetch iria para "/api/api/status" e o servidor
+  // responderia 404 "Rota não encontrada" — que o init tratava como offline.
+  var p = String(path || '');
+  if (p.indexOf('/api/') === 0) p = p.slice(4);
+  if (p.charAt(0) !== '/') p = '/' + p;
+  return fetch('/api' + p, {
     method: opts.method || 'GET',
     headers: headers,
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
@@ -446,8 +452,11 @@ function init() {
   return api('/api/status', { auth: false })
     .then(function (st) { setOffline(false); setHasAdmin(!!st.hasAdmin); })
     .catch(function (e) {
-      // API fora do ar: usa o cache local e mostra o aviso offline.
-      setOffline(true);
+      // Só falha de rede de verdade (e.offline, sem resposta do servidor)
+      // é "sem conexão". Um erro HTTP (401/404/500) significa que o
+      // servidor respondeu — não mostra o aviso de offline por isso.
+      if (e && e.offline) setOffline(true);
+      else setOffline(false);
       setHasAdmin(!!(state && state.admin));
       if (e && e.status === 401) { setToken(''); saveSession(null); }
     })
