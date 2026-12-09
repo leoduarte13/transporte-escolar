@@ -1,5 +1,7 @@
 /* Testes do Transporte Escolar (Node) — roda com: node test/test.js */
 const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
 const A = require('../app.js');
 
 function parseTLV(code) {
@@ -96,6 +98,26 @@ function parseTLV(code) {
   A.reportPayment(st, inv2.invoice.id, mom.parent.id);
   assert.ok(A.rejectPayment(st, inv2.invoice.id).ok);
   assert.equal(inv2.invoice.status, 'pendente');
+
+  // 4. UI (skills frontend-design / ui-ux-pro-max / webapp-testing):
+  //    sem emoji como ícone, faixa de indicadores, filtro, foco visível,
+  //    movimento reduzido, alvos de 44px, erro junto ao campo e Voltar.
+  const root = path.join(__dirname, '..');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+  const ui = fs.readFileSync(path.join(root, 'ui.js'), 'utf8');
+  assert.ok(!/[👁🙈⚠🚌]/.test(html + ui), 'nenhum emoji usado como ícone na interface');
+  assert.ok(html.includes('id="admin-stats"'), 'faixa de indicadores do admin presente');
+  assert.ok(ui.includes('renderAdminStats'), 'indicadores renderizados (total, pendentes, aguardando, pagas)');
+  assert.ok(html.includes('id="student-filter"'), 'filtro de alunos presente');
+  assert.ok(/:focus-visible/.test(css), 'foco visível no teclado');
+  assert.ok(/prefers-reduced-motion/.test(css), 'respeita prefers-reduced-motion');
+  assert.ok(/min-height:\s*44px/.test(css), 'alvos de toque de no mínimo 44px');
+  assert.ok(ui.includes('function fieldError') && ui.includes('function submitForm') && ui.includes('function withBusy'), 'erro junto ao campo e botão com carregamento');
+  assert.ok(html.includes('id="back-home-admin-setup"') && html.includes('id="back-home-admin-login"') && html.includes('id="back-home-parent"'), 'botão Voltar nas telas de login');
+  // decisões aprovadas pelo usuário NÃO mudam
+  assert.ok(/#1d4ed8/.test(css) && /#eab308/.test(css), 'cores azul e amarelo mantidas');
+  assert.ok(html.includes('assets/educas-transportes.jpg') || css.includes('educas-transportes.jpg'), 'imagem EDUCAS na página inicial');
 
   console.log('TODOS OS TESTES PASSARAM');
   console.log('Exemplo de código Pix:', pix.code);

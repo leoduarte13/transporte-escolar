@@ -11,7 +11,7 @@ body { background-image: linear-gradient(rgba(255,255,255,.15), rgba(255,255,255
 #view-home { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; }
 #view-home h1, #view-home > .muted { text-shadow: 0 1px 4px rgba(255,255,255,.95); }
 #goto-parent { background: rgba(255,255,255,.88); border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.10); }
-.backbtn { background: #fff; color: var(--blue); border: 1px solid var(--blue); padding: 8px 14px; margin: 0 0 4px; font-size: .95rem; font-weight: 700; }
+.backbtn { background: #fff; color: var(--blue); border: 1px solid var(--blue); min-height: 44px; padding: 10px 14px; margin: 0 0 4px; font-size: .95rem; font-weight: 700; }
 .backbtn:hover { background: var(--yellow); color: #111; border-color: var(--yellow); }
 .hidden { display: none !important; }
 .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
@@ -28,12 +28,17 @@ header.top .wrap { display: flex; justify-content: space-between; align-items: c
 header.top p { margin: 2px 0 0; opacity: .85; font-size: .9rem; }
 .cardbox { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-top: 16px; box-shadow: 0 12px 32px rgba(0,0,0,.16); }
 label { display: block; font-size: .9rem; font-weight: 600; margin: 12px 0 4px; }
-input, select, textarea { width: 100%; padding: 11px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 1rem; background: #fff; }
-input:focus, select:focus, textarea:focus { outline: 2px solid var(--amber); border-color: var(--amber); }
+input, select, textarea { width: 100%; min-height: 44px; padding: 11px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 1rem; background: #fff; }
+/* Foco visível no teclado: contorno azul de 3px (contraste alto sobre branco),
+   para todos os elementos interativos — nunca remover o contorno de foco. */
+input:focus, select:focus, textarea:focus { outline: 3px solid var(--blue); outline-offset: 2px; border-color: var(--blue); }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .passwrap { display: flex; gap: 8px; align-items: stretch; }
 .passwrap input { flex: 1; }
-.eye { flex: none; width: auto; padding: 0 12px; background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 8px; cursor: pointer; font-size: .9rem; }
-button { background: var(--navy); color: #fff; border: none; border-radius: 8px; padding: 11px 16px; font-size: 1rem; cursor: pointer; margin-top: 14px; }
+.eye { flex: none; width: auto; min-height: 44px; padding: 0 12px; background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 8px; cursor: pointer; font-size: .9rem; display: inline-flex; align-items: center; gap: 6px; }
+.eye svg { display: block; flex: none; }
+button { background: var(--navy); color: #fff; border: none; border-radius: 8px; min-height: 44px; padding: 12px 16px; font-size: 1rem; cursor: pointer; margin-top: 14px; }
+button:disabled { opacity: .65; cursor: progress; }
 button.secondary { background: #fff; color: var(--navy); border: 1px solid var(--navy); }
 button.danger { background: #fff; color: var(--red); border: 1px solid var(--red); }
 button.green { background: var(--teal); }
@@ -42,7 +47,7 @@ button.big { width: 100%; padding: 14px; font-size: 1.05rem; }
 .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .linklike { display: block; width: 100%; background: none; border: none; color: var(--teal); font-size: 1.05rem; font-weight: 700; text-align: center; padding: 14px 0 4px; margin-top: 6px; cursor: pointer; text-decoration: underline; }
 .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
-.tab { background: #fff; color: var(--ink); border: 1px solid var(--line); margin: 0; padding: 9px 12px; font-size: .95rem; }
+.tab { background: #fff; color: var(--ink); border: 1px solid var(--line); margin: 0; min-height: 44px; padding: 10px 14px; font-size: .95rem; }
 .tab.active { background: var(--navy); color: #fff; border-color: var(--navy); }
 #view-parent .tab.active { background: var(--teal); border-color: var(--teal); }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 12px; }
@@ -51,7 +56,7 @@ button.big { width: 100%; padding: 14px; font-size: 1.05rem; }
 .card span { color: var(--muted); font-size: .88rem; }
 .row { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-top: 10px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .rowbtns { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
-.rowbtns button { margin-top: 0; padding: 8px 12px; font-size: .92rem; }
+.rowbtns button { margin-top: 0; min-height: 44px; padding: 10px 14px; font-size: .92rem; }
 .sigimg { max-width: 220px; border: 1px solid var(--line); border-radius: 6px; margin-top: 8px; background: #fff; }
 .pixbox { width: 100%; background: #f9fafb; border: 1px dashed #d1d5db; border-radius: 8px; padding: 12px; margin-top: 10px; }
 .pixbox textarea { font-size: .8rem; margin-top: 8px; }
@@ -82,3 +87,28 @@ button.big { width: 100%; padding: 14px; font-size: 1.05rem; }
   body { background-attachment: scroll; }
 }
 footer { text-align: center; color: #374151; font-size: .82rem; padding: 24px 12px; background: rgba(255,255,255,.55); }
+
+/* ---------- faixa de indicadores do admin (App Shell) ---------- */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
+.stat { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 10px; padding: 14px; }
+.stat.warn { border-left-color: var(--amber); }
+.stat b { display: block; font-size: 1.4rem; color: var(--blue); line-height: 1.2; }
+.stat span { color: var(--muted); font-size: .88rem; }
+@media (max-width: 600px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ---------- busca e filtro de alunos ---------- */
+.filters { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.filters .filter-field { flex: 1; min-width: 200px; }
+.filters label { margin-top: 0; }
+
+/* ---------- erros junto ao campo (validação inline) ---------- */
+/* Vermelho #b91c1c sobre branco: contraste ~5,9:1 (mínimo 4,5:1). */
+.field-error { color: #b91c1c; font-size: .88rem; font-weight: 600; margin: 6px 0 0; }
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: #dc2626; }
+
+/* ---------- movimento reduzido ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

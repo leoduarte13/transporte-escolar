@@ -30,7 +30,7 @@
       <label for="setup-pass">Senha</label>
       <div class="passwrap">
         <input id="setup-pass" type="password" autocomplete="new-password" required>
-        <button type="button" class="eye" data-for="setup-pass">👁 Mostrar</button>
+        <button type="button" class="eye" data-for="setup-pass" aria-label="Mostrar senha"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>Mostrar</span></button>
       </div>
       <button class="big" type="submit">Criar administrador</button>
     </form>
@@ -45,7 +45,7 @@
       <label for="admin-pass">Senha</label>
       <div class="passwrap">
         <input id="admin-pass" type="password" autocomplete="current-password" required>
-        <button type="button" class="eye" data-for="admin-pass">👁 Mostrar</button>
+        <button type="button" class="eye" data-for="admin-pass" aria-label="Mostrar senha"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>Mostrar</span></button>
       </div>
       <button class="big" type="submit">Entrar como administrador</button>
     </form>
@@ -72,7 +72,7 @@
       <label for="parent-login-pass">Senha</label>
       <div class="passwrap">
         <input id="parent-login-pass" type="password" autocomplete="current-password" required>
-        <button type="button" class="eye" data-for="parent-login-pass">👁 Mostrar</button>
+        <button type="button" class="eye" data-for="parent-login-pass" aria-label="Mostrar senha"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>Mostrar</span></button>
       </div>
       <button class="big green" type="submit">Entrar</button>
     </form>
@@ -86,12 +86,12 @@
       <label for="reg-pass">Senha</label>
       <div class="passwrap">
         <input id="reg-pass" type="password" autocomplete="new-password" required>
-        <button type="button" class="eye" data-for="reg-pass">👁 Mostrar</button>
+        <button type="button" class="eye" data-for="reg-pass" aria-label="Mostrar senha"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>Mostrar</span></button>
       </div>
       <label for="reg-pass2">Confirmar senha</label>
       <div class="passwrap">
         <input id="reg-pass2" type="password" autocomplete="new-password" required>
-        <button type="button" class="eye" data-for="reg-pass2">👁 Mostrar</button>
+        <button type="button" class="eye" data-for="reg-pass2" aria-label="Mostrar senha"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>Mostrar</span></button>
       </div>
       <button class="big green" type="submit">Criar conta e entrar</button>
     </form>
@@ -105,6 +105,7 @@
     <button type="button" class="secondary" id="admin-logout">Sair</button>
   </div></header>
   <main class="wrap">
+    <div id="admin-stats" class="stats" role="region" aria-label="Resumo do transporte escolar"></div>
     <div class="tabs">
       <button type="button" class="tab active" data-tab="overview">Visão geral</button>
       <button type="button" class="tab" data-tab="students">Alunos</button>
@@ -118,7 +119,20 @@
     <section id="tab-students" class="hidden">
       <h2>Alunos</h2>
       <p class="muted">O cadastro de aluno é feito pelos pais, na Área dos Pais. Aqui você só vê as informações, edita e exclui.</p>
-      <input id="student-search" placeholder="Buscar por aluno, responsável ou escola...">
+      <div class="filters">
+        <div class="filter-field">
+          <label for="student-search">Buscar aluno</label>
+          <input id="student-search" type="search" aria-label="Buscar por aluno, responsável ou escola" placeholder="Buscar por aluno, responsável ou escola...">
+        </div>
+        <div class="filter-field">
+          <label for="student-filter">Status</label>
+          <select id="student-filter" aria-label="Filtrar alunos por status">
+            <option value="all">Todos os alunos</option>
+            <option value="active">Somente ativos</option>
+            <option value="inactive">Somente inativos</option>
+          </select>
+        </div>
+      </div>
       <div id="admin-students"></div>
       <div class="cardbox hidden" id="student-editor">
         <h3>Editar aluno</h3>
@@ -198,9 +212,9 @@
         <h3>Trocar senha do administrador</h3>
         <form id="change-pass-form">
           <label for="cur-pass">Senha atual</label>
-          <div class="passwrap"><input id="cur-pass" type="password" required><button type="button" class="eye" data-for="cur-pass">👁 Mostrar</button></div>
+          <div class="passwrap"><input id="cur-pass" type="password" required><button type="button" class="eye" data-for="cur-pass" aria-label="Mostrar senha"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>Mostrar</span></button></div>
           <label for="new-pass">Nova senha</label>
-          <div class="passwrap"><input id="new-pass" type="password" required><button type="button" class="eye" data-for="new-pass">👁 Mostrar</button></div>
+          <div class="passwrap"><input id="new-pass" type="password" required><button type="button" class="eye" data-for="new-pass" aria-label="Mostrar senha"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>Mostrar</span></button></div>
           <button type="submit">Trocar senha</button>
         </form>
       </div>

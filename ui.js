@@ -151,6 +151,95 @@ function toast(msg, ok) {
   t.textContent = msg; t.className = 'toast show ' + (ok === false ? 'err' : 'ok');
   clearTimeout(t._timer); t._timer = setTimeout(function () { t.className = 'toast'; }, 3500);
 }
+
+/* ---------- erros junto ao campo + botão com carregamento ----------
+ * O botão de enviar fica habilitado e a validação acontece ao clicar.
+ * O erro aparece junto ao campo (nunca só no topo, nunca em toast), sem
+ * limpar o que foi digitado. O botão só desabilita enquanto a requisição
+ * está no ar, com o texto "Enviando…". */
+function fieldError(input, msg) {
+  if (!input) return;
+  clearFieldError(input);
+  input.setAttribute('aria-invalid', 'true');
+  var p = document.createElement('p');
+  p.className = 'field-error';
+  p.setAttribute('role', 'alert');
+  p.textContent = msg;
+  var id = input.id + '-error';
+  p.id = id;
+  input.setAttribute('aria-describedby', id);
+  var wrap = input.closest('.passwrap') || input;
+  wrap.parentNode.insertBefore(p, wrap.nextSibling);
+}
+function clearFieldError(input) {
+  if (!input) return;
+  input.removeAttribute('aria-invalid');
+  input.removeAttribute('aria-describedby');
+  var p = document.getElementById(input.id + '-error');
+  if (p) p.remove();
+}
+function clearFormErrors(form) {
+  if (!form) return;
+  form.querySelectorAll('.field-error').forEach(function (p) { p.remove(); });
+  form.querySelectorAll('[aria-invalid]').forEach(function (el) { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); });
+}
+/* Escolhe o campo do erro pela mensagem (ex.: "senha" -> campo de senha). */
+function errorFieldFor(form, msg) {
+  var m = String(msg || '').toLowerCase();
+  var byId = function (id) { return form.querySelector('#' + id); };
+  if (/nova senha/.test(m)) return byId('new-pass');
+  if (/não conferem/.test(m)) return byId('reg-pass2');
+  if (/conta não encontrada|não encontrada/.test(m)) return byId('parent-login-id');
+  if (/já foi criado|já existe/.test(m)) return byId('setup-user') || byId('reg-phone');
+  if (/senha/.test(m)) return form.querySelector('input[type="password"]');
+  if (/usuário|usuario/.test(m)) return byId('setup-user') || byId('admin-user');
+  if (/telefone/.test(m)) return byId('reg-phone') || byId('parent-login-id');
+  if (/cpf/.test(m)) return byId('reg-cpf') || byId('parent-login-id');
+  if (/nome/.test(m)) return byId('reg-name') || byId('st-name') || byId('edit-name');
+  if (/chave pix|chave/.test(m)) return byId('set-pix-key');
+  if (/valor/.test(m)) return byId('invoice-amount') || byId('set-amount');
+  if (/vencimento/.test(m)) return byId('invoice-due');
+  if (/aluno/.test(m)) return byId('st-name') || byId('edit-name');
+  return form.querySelector('input[type="password"]') || form.querySelector('input, select, textarea');
+}
+function showFormError(form, msg) {
+  var f = errorFieldFor(form, msg);
+  if (f) { fieldError(f, msg); return; }
+  var p = document.createElement('p');
+  p.className = 'field-error';
+  p.setAttribute('role', 'alert');
+  p.textContent = msg;
+  var btn = form.querySelector('button[type="submit"]');
+  if (btn) form.insertBefore(p, btn); else form.appendChild(p);
+}
+function withBusy(form, promise) {
+  var btn = form ? form.querySelector('button[type="submit"]') : null;
+  var orig = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Enviando…'; }
+  return Promise.resolve(promise).then(function (r) {
+    if (btn) { btn.disabled = false; btn.textContent = orig; }
+    return r;
+  }, function (e) {
+    if (btn) { btn.disabled = false; btn.textContent = orig; }
+    throw e;
+  });
+}
+/* Envolve o envio de um formulário: limpa erros antigos, desabilita o
+ * botão só durante a requisição e mostra o erro junto ao campo. */
+function submitForm(form, fn) {
+  clearFormErrors(form);
+  return withBusy(form, Promise.resolve().then(fn)).catch(function (e) {
+    showFormError(form, apiErrorMessage(e));
+    toast(apiErrorMessage(e), false);
+  });
+}
+/* Ícones SVG (nunca emoji como ícone). Olho de mostrar/ocultar senha. */
+var EYE_SVG = '<svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+var EYE_OFF_SVG = '<svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.6 10.6 0 0 1 12 19c-6.5 0-10-7-10-7a17.6 17.6 0 0 1 4.06-4.94"/><path d="M9.9 4.24A10.5 10.5 0 0 1 12 5c6.5 0 10 7 10 7a17.7 17.7 0 0 1-2.16 3.19"/><path d="M14.12 14.12A3 3 0 1 1 9.88 9.88"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
+function setEye(btn, shown) {
+  btn.innerHTML = (shown ? EYE_OFF_SVG : EYE_SVG) + '<span>' + (shown ? 'Ocultar' : 'Mostrar') + '</span>';
+  btn.setAttribute('aria-label', (shown ? 'Ocultar senha' : 'Mostrar senha'));
+}
 /* Botão de olho em todos os campos de senha */
 function bindEyes(root) {
   (root || document).querySelectorAll('.eye').forEach(function (btn) {
@@ -159,7 +248,7 @@ function bindEyes(root) {
       var input = document.getElementById(btn.getAttribute('data-for'));
       if (!input) return;
       input.type = input.type === 'password' ? 'text' : 'password';
-      btn.textContent = input.type === 'password' ? '👁 Mostrar' : '🙈 Ocultar';
+      setEye(btn, input.type === 'text');
     });
   });
 }
@@ -182,8 +271,23 @@ function renderParentLogin() { show('view-parent-login'); bindEyes(document); }
 
 /* ---------- ADMIN ---------- */
 var adminTab = 'overview';
+/* Faixa de indicadores no topo do painel (App Shell): contagens que o
+   admin vê de relance, sem abrir cada aba. */
+function renderAdminStats() {
+  var el = $('admin-stats'); if (!el) return;
+  var total = state.students.length;
+  var pend = state.invoices.filter(function (v) { return v.status === 'pendente'; }).length;
+  var wait = state.invoices.filter(function (v) { return v.status === 'aguardando'; }).length;
+  var paid = state.invoices.filter(function (v) { return v.status === 'pago'; }).length;
+  el.innerHTML =
+    '<div class="stat"><b>' + total + '</b><span>Total de alunos</span></div>' +
+    '<div class="stat"><b>' + pend + '</b><span>Faturas pendentes</span></div>' +
+    '<div class="stat warn"><b>' + wait + '</b><span>Aguardando confirmação</span></div>' +
+    '<div class="stat"><b>' + paid + '</b><span>Faturas pagas</span></div>';
+}
 function renderAdmin() {
   show('view-admin');
+  renderAdminStats();
   document.querySelectorAll('#view-admin .tab').forEach(function (b) {
     b.classList.toggle('active', b.dataset.tab === adminTab);
   });
@@ -217,7 +321,10 @@ function renderOverview() {
 }
 function renderAdminStudents() {
   var q = ($('student-search').value || '').toLowerCase();
+  var f = ($('student-filter') && $('student-filter').value) || 'all';
   var list = state.students.filter(function (s) {
+    if (f === 'active' && !s.active) return false;
+    if (f === 'inactive' && s.active) return false;
     return !q || s.name.toLowerCase().includes(q) || (parentOf(s.parentId) || {}).name.toLowerCase().includes(q) || (s.school || '').toLowerCase().includes(q);
   });
   $('admin-students').innerHTML = list.length ? list.map(function (s) {
@@ -319,7 +426,7 @@ function renderSettings() {
   $('set-amount').value = st.defaultAmount;
   $('set-dueday').value = st.dueDay;
   var check = st.pixKey ? validatePixKey(st.pixKey, st.pixKeyType) : null;
-  $('pix-warning').textContent = check && !check.ok ? '⚠ ' + check.error : (check ? 'Chave válida (' + check.normalized + ').' : 'Cadastre a chave Pix para gerar os códigos de pagamento.');
+  $('pix-warning').textContent = check && !check.ok ? check.error : (check ? 'Chave válida (' + check.normalized + ').' : 'Cadastre a chave Pix para gerar os códigos de pagamento.');
   $('pix-warning').className = check && !check.ok ? 'warn' : 'hint';
 }
 
@@ -492,26 +599,28 @@ document.addEventListener('DOMContentLoaded', function () {
   $('admin-setup-form').addEventListener('submit', function (e) {
     e.preventDefault();
     if (!requireOnline()) return;
-    api('/api/admin/setup', { method: 'POST', body: { username: $('setup-user').value, password: $('setup-pass').value }, auth: false })
-      .then(function (r) {
-        setToken(r.token); setHasAdmin(true);
-        saveSession({ role: 'admin' });
-        return refreshData();
-      })
-      .then(function () { adminTab = 'overview'; toast('Administrador criado!'); renderAdmin(); })
-      .catch(function (err) { toast(apiErrorMessage(err), false); });
+    submitForm(e.target, function () {
+      return api('/api/admin/setup', { method: 'POST', body: { username: $('setup-user').value, password: $('setup-pass').value }, auth: false })
+        .then(function (r) {
+          setToken(r.token); setHasAdmin(true);
+          saveSession({ role: 'admin' });
+          return refreshData();
+        })
+        .then(function () { adminTab = 'overview'; toast('Administrador criado!'); renderAdmin(); });
+    });
   });
   $('admin-login-form-inner').addEventListener('submit', function (e) {
     e.preventDefault();
     if (!requireOnline()) return;
-    api('/api/admin/login', { method: 'POST', body: { username: $('admin-user').value, password: $('admin-pass').value }, auth: false })
-      .then(function (r) {
-        setToken(r.token); setHasAdmin(true);
-        saveSession({ role: 'admin' });
-        return refreshData();
-      })
-      .then(function () { adminTab = 'overview'; renderAdmin(); })
-      .catch(function (err) { toast(apiErrorMessage(err), false); });
+    submitForm(e.target, function () {
+      return api('/api/admin/login', { method: 'POST', body: { username: $('admin-user').value, password: $('admin-pass').value }, auth: false })
+        .then(function (r) {
+          setToken(r.token); setHasAdmin(true);
+          saveSession({ role: 'admin' });
+          return refreshData();
+        })
+        .then(function () { adminTab = 'overview'; renderAdmin(); });
+    });
   });
   // Pais: login / cadastro
   $('parent-tab-login').addEventListener('click', function () {
@@ -525,33 +634,35 @@ document.addEventListener('DOMContentLoaded', function () {
   $('parent-login-form').addEventListener('submit', function (e) {
     e.preventDefault();
     if (!requireOnline()) return;
-    api('/api/parents/login', { method: 'POST', body: { login: $('parent-login-id').value, password: $('parent-login-pass').value }, auth: false })
-      .then(function (r) {
-        setToken(r.token);
-        saveSession({ role: 'parent', parentId: r.parent.id });
-        return refreshData();
-      })
-      .then(function () { renderParent(); })
-      .catch(function (err) { toast(apiErrorMessage(err), false); });
+    submitForm(e.target, function () {
+      return api('/api/parents/login', { method: 'POST', body: { login: $('parent-login-id').value, password: $('parent-login-pass').value }, auth: false })
+        .then(function (r) {
+          setToken(r.token);
+          saveSession({ role: 'parent', parentId: r.parent.id });
+          return refreshData();
+        })
+        .then(function () { renderParent(); });
+    });
   });
   $('parent-register-form').addEventListener('submit', function (e) {
     e.preventDefault();
     if (!requireOnline()) return;
-    api('/api/parents/register', {
-      method: 'POST',
-      body: {
-        name: $('reg-name').value, phone: $('reg-phone').value, cpf: $('reg-cpf').value,
-        password: $('reg-pass').value, confirmPassword: $('reg-pass2').value
-      },
-      auth: false
-    })
-      .then(function (r) {
-        setToken(r.token);
-        saveSession({ role: 'parent', parentId: r.parent.id });
-        return refreshData();
+    submitForm(e.target, function () {
+      return api('/api/parents/register', {
+        method: 'POST',
+        body: {
+          name: $('reg-name').value, phone: $('reg-phone').value, cpf: $('reg-cpf').value,
+          password: $('reg-pass').value, confirmPassword: $('reg-pass2').value
+        },
+        auth: false
       })
-      .then(function () { toast('Conta criada! Agora cadastre seu filho.'); renderParent(); })
-      .catch(function (err) { toast(apiErrorMessage(err), false); });
+        .then(function (r) {
+          setToken(r.token);
+          saveSession({ role: 'parent', parentId: r.parent.id });
+          return refreshData();
+        })
+        .then(function () { toast('Conta criada! Agora cadastre seu filho.'); renderParent(); });
+    });
   });
   // Sair (cada área volta só para o próprio login)
   $('admin-logout').addEventListener('click', function () { logout().then(function () { renderHome(); }); });
@@ -561,51 +672,59 @@ document.addEventListener('DOMContentLoaded', function () {
     b.addEventListener('click', function () { adminTab = b.dataset.tab; renderAdmin(); });
   });
   $('student-search').addEventListener('input', renderAdminStudents);
+  $('student-filter').addEventListener('change', renderAdminStudents);
   $('student-editor-form').addEventListener('submit', function (e) {
     e.preventDefault();
     if (!requireOnline()) return;
-    api('/api/admin/students/' + encodeURIComponent($('edit-student-id').value), {
-      method: 'PUT',
-      body: {
-        name: $('edit-name').value, school: $('edit-school').value, shift: $('edit-shift').value,
-        pickup: $('edit-pickup').value, dropoff: $('edit-dropoff').value, active: $('edit-active').checked
-      }
-    })
-      .then(function () { return refreshData(); })
-      .then(function () { $('student-editor').classList.add('hidden'); renderAdminStudents(); toast('Dados do aluno atualizados.'); })
-      .catch(function (err) { toast(apiErrorMessage(err), false); });
+    submitForm(e.target, function () {
+      return api('/api/admin/students/' + encodeURIComponent($('edit-student-id').value), {
+        method: 'PUT',
+        body: {
+          name: $('edit-name').value, school: $('edit-school').value, shift: $('edit-shift').value,
+          pickup: $('edit-pickup').value, dropoff: $('edit-dropoff').value, active: $('edit-active').checked
+        }
+      })
+        .then(function () { return refreshData(); })
+        .then(function () { $('student-editor').classList.add('hidden'); renderAdminStudents(); toast('Dados do aluno atualizados.'); });
+    });
   });
   $('student-editor-cancel').addEventListener('click', function () { $('student-editor').classList.add('hidden'); });
   // Contratos (admin cria; pais assinam)
   $('contract-form').addEventListener('submit', function (e) {
     e.preventDefault();
     if (!requireOnline()) return;
-    api('/api/admin/contracts', { method: 'POST', body: { studentId: $('contract-student').value, clauses: $('contract-clauses').value } })
-      .then(function () { return refreshData(); })
-      .then(function () { renderAdminContracts(); toast('Contrato criado. O responsável vai assiná-lo na Área dos Pais.'); })
-      .catch(function (err) { toast(apiErrorMessage(err), false); });
+    submitForm(e.target, function () {
+      return api('/api/admin/contracts', { method: 'POST', body: { studentId: $('contract-student').value, clauses: $('contract-clauses').value } })
+        .then(function () { return refreshData(); })
+        .then(function () { renderAdminContracts(); toast('Contrato criado. O responsável vai assiná-lo na Área dos Pais.'); });
+    });
   });
   // Faturas (admin)
   $('invoice-form').addEventListener('submit', function (e) {
     e.preventDefault();
     if (!requireOnline()) return;
-    api('/api/admin/invoices', {
-      method: 'POST',
-      body: {
-        studentId: $('invoice-student').value,
-        amount: Number(String($('invoice-amount').value).replace(',', '.')),
-        dueDate: $('invoice-due').value, reference: $('invoice-ref').value
-      }
-    })
-      .then(function () { return refreshData(); })
-      .then(function () { renderAdminInvoices(); toast('Fatura criada.'); })
-      .catch(function (err) { toast(apiErrorMessage(err), false); });
+    submitForm(e.target, function () {
+      return api('/api/admin/invoices', {
+        method: 'POST',
+        body: {
+          studentId: $('invoice-student').value,
+          amount: Number(String($('invoice-amount').value).replace(',', '.')),
+          dueDate: $('invoice-due').value, reference: $('invoice-ref').value
+        }
+      })
+        .then(function () { return refreshData(); })
+        .then(function () { renderAdminInvoices(); toast('Fatura criada.'); });
+    });
   });
   $('batch-invoices').addEventListener('click', function () {
     if (!requireOnline()) return;
+    var btn = $('batch-invoices');
+    var orig = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Gerando…';
     api('/api/admin/invoices/batch', { method: 'POST', body: { reference: $('batch-ref').value, dueDate: $('batch-due').value } })
       .then(function () { return refreshData(); })
       .then(function () { renderAdminInvoices(); toast('Mensalidades geradas em lote.'); })
+      .then(function () { btn.disabled = false; btn.textContent = orig; }, function (err) { btn.disabled = false; btn.textContent = orig; throw err; })
       .catch(function (err) { toast(apiErrorMessage(err), false); });
   });
   // Configurações (admin)
@@ -615,45 +734,49 @@ document.addEventListener('DOMContentLoaded', function () {
     var type = $('set-pix-type').value, key = $('set-pix-key').value;
     if (key) {
       var check = validatePixKey(key, type);
-      if (!check.ok) { toast(check.error, false); return; }
+      if (!check.ok) { clearFormErrors(e.target); fieldError($('set-pix-key'), check.error); return; }
     }
-    api('/api/admin/settings', {
-      method: 'PUT',
-      body: {
-        pixKeyType: type, pixKey: key ? normalizePixKey(key, type) : '',
-        receiverName: $('set-receiver').value, city: $('set-city').value,
-        defaultAmount: Number(String($('set-amount').value).replace(',', '.')) || 0,
-        dueDay: Number($('set-dueday').value) || 10
-      }
-    })
-      .then(function () { return refreshData(); })
-      .then(function () { renderSettings(); toast('Configurações salvas.'); })
-      .catch(function (err) { toast(apiErrorMessage(err), false); });
+    submitForm(e.target, function () {
+      return api('/api/admin/settings', {
+        method: 'PUT',
+        body: {
+          pixKeyType: type, pixKey: key ? normalizePixKey(key, type) : '',
+          receiverName: $('set-receiver').value, city: $('set-city').value,
+          defaultAmount: Number(String($('set-amount').value).replace(',', '.')) || 0,
+          dueDay: Number($('set-dueday').value) || 10
+        }
+      })
+        .then(function () { return refreshData(); })
+        .then(function () { renderSettings(); toast('Configurações salvas.'); });
+    });
   });
   $('change-pass-form').addEventListener('submit', function (e) {
     e.preventDefault();
     if (!requireOnline()) return;
-    api('/api/admin/change-password', { method: 'POST', body: { currentPassword: $('cur-pass').value, newPassword: $('new-pass').value } })
-      .then(function () {
-        toast('Senha do administrador alterada.');
-        $('cur-pass').value = ''; $('new-pass').value = '';
-      })
-      .catch(function (err) { toast(apiErrorMessage(err), false); });
+    submitForm(e.target, function () {
+      return api('/api/admin/change-password', { method: 'POST', body: { currentPassword: $('cur-pass').value, newPassword: $('new-pass').value } })
+        .then(function () {
+          toast('Senha do administrador alterada.');
+          $('cur-pass').value = ''; $('new-pass').value = '';
+        });
+    });
   });
   // Cadastro de aluno (só pelos pais)
   $('student-form').addEventListener('submit', function (e) {
     e.preventDefault();
     if (!requireOnline()) return;
-    api('/api/parent/students', {
-      method: 'POST',
-      body: {
-        name: $('st-name').value, school: $('st-school').value, shift: $('st-shift').value,
-        pickup: $('st-pickup').value, dropoff: $('st-dropoff').value
-      }
-    })
-      .then(function () { return refreshData(); })
-      .then(function () { renderParentStudents(); toast('Aluno cadastrado!'); e.target.reset(); })
-      .catch(function (err) { toast(apiErrorMessage(err), false); });
+    var form = e.target;
+    submitForm(form, function () {
+      return api('/api/parent/students', {
+        method: 'POST',
+        body: {
+          name: $('st-name').value, school: $('st-school').value, shift: $('st-shift').value,
+          pickup: $('st-pickup').value, dropoff: $('st-dropoff').value
+        }
+      })
+        .then(function () { return refreshData(); })
+        .then(function () { renderParentStudents(); toast('Aluno cadastrado!'); form.reset(); });
+    });
   });
   // Assinatura
   $('sign-clear').addEventListener('click', function () {
@@ -665,6 +788,9 @@ document.addEventListener('DOMContentLoaded', function () {
   $('sign-confirm').addEventListener('click', function () {
     if (!signDrawn) { toast('Desenhe a assinatura no quadro antes de confirmar.', false); return; }
     if (!requireOnline()) return;
+    var btn = $('sign-confirm');
+    var orig = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Enviando…';
     var canvas = $('sign-canvas');
     api('/api/parent/contracts/' + encodeURIComponent(signContractId) + '/sign', {
       method: 'POST',
@@ -672,6 +798,7 @@ document.addEventListener('DOMContentLoaded', function () {
     })
       .then(function () { return refreshData(); })
       .then(function () { closeSignPad(); renderParentContracts(); toast('Contrato assinado!'); })
+      .then(function () { btn.disabled = false; btn.textContent = orig; }, function (err) { btn.disabled = false; btn.textContent = orig; throw err; })
       .catch(function (err) { toast(apiErrorMessage(err), false); });
   });
   bindEyes(document);
