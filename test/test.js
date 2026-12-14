@@ -119,6 +119,18 @@ function parseTLV(code) {
   assert.ok(/#1d4ed8/.test(css) && /#eab308/.test(css), 'cores azul e amarelo mantidas');
   assert.ok(html.includes('assets/educas-transportes.jpg') || css.includes('educas-transportes.jpg'), 'imagem EDUCAS na página inicial');
 
+  // 5. Skills desta rodada: motion/gsap, onboarding, copy, seo/schema, brand/tokens
+  assert.ok(/--color-primary:\s*var\(--blue-700\)/.test(css) && /--button-bg:/.test(css), 'tokens em 3 camadas (primitivo/semantico/componente)');
+  assert.ok(!/#f59e0b/.test(css + ui), 'sem laranja fora da marca');
+  assert.ok(/@keyframes panel-in/.test(css) && /--ease-entrance/.test(css), 'motion: entrada orquestrada com easing assinatura');
+  assert.ok(ui.includes('function animateCount') && ui.includes('prefersReducedMotion'), 'indicadores contando, respeitando movimento reduzido');
+  assert.ok(html.includes('id="setup-checklist"') && ui.includes('function renderSetupChecklist'), 'onboarding: checklist de primeiros passos');
+  assert.ok(ui.includes('function emptyState'), 'telas vazias com proximo passo');
+  assert.ok(/<meta name="description"/.test(html) && /property="og:image"/.test(html) && /twitter:card/.test(html), 'meta description + Open Graph/Twitter');
+  assert.ok(html.includes('application/ld+json') && html.includes('EDUCAS Transportes'), 'schema JSON-LD da organizacao');
+  assert.ok(/rel="icon"/.test(html) && /name="theme-color" content="#1d4ed8"/.test(html), 'favicon e theme-color azul');
+  assert.ok(html.includes('Passo 1 de 3'), 'copy direta na primeira configuracao');
+
   console.log('TODOS OS TESTES PASSARAM');
   console.log('Exemplo de código Pix:', pix.code);
 })().catch((e) => { console.error('FALHA:', e.message); process.exit(1); });

@@ -3,7 +3,25 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Transporte Escolar</title>
+<title>Transporte Escolar EDUCAS | Alunos, contratos e Pix</title>
+<meta name="description" content="Área do administrador e dos responsáveis da EDUCAS Transportes: cadastre alunos, assine o contrato e pague a mensalidade via Pix.">
+<meta name="theme-color" content="#1d4ed8">
+<link rel="canonical" href="https://transporte-escolar-4r4.pages.dev/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4ed8'/%3E%3Cpath d='M18 14h30v9H28v9h17v9H28v9h20v9H18z' fill='%23facc15'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EDUCAS Transportes">
+<meta property="og:title" content="Transporte Escolar EDUCAS">
+<meta property="og:description" content="Cadastre alunos, assine o contrato e pague a mensalidade via Pix.">
+<meta property="og:url" content="https://transporte-escolar-4r4.pages.dev/">
+<meta property="og:image" content="https://transporte-escolar-4r4.pages.dev/assets/educas-transportes.jpg">
+<meta property="og:image:alt" content="EDUCAS Transportes — Transporte Escolar e Turismo">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Transporte Escolar EDUCAS">
+<meta name="twitter:description" content="Cadastre alunos, assine o contrato e pague a mensalidade via Pix.">
+<meta name="twitter:image" content="https://transporte-escolar-4r4.pages.dev/assets/educas-transportes.jpg">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"EDUCAS Transportes","url":"https://transporte-escolar-4r4.pages.dev/","logo":"https://transporte-escolar-4r4.pages.dev/assets/educas-transportes.jpg"},{"@type":"WebSite","name":"Transporte Escolar EDUCAS","url":"https://transporte-escolar-4r4.pages.dev/","inLanguage":"pt-BR"}]}
+</script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -12,18 +30,18 @@
 <div id="loading-screen" role="status" aria-label="Carregando Transporte Escolar">
   <img src="assets/educas-transportes.jpg" alt="EDUCAS Transportes — Transporte Escolar &amp; Turismo">
   <div class="loader" aria-hidden="true"></div>
-  <p>Carregando… toque para entrar</p>
+  <p>Carregando o Transporte Escolar…</p>
 </div>
 
 <!-- PÁGINA INICIAL: só o administrador. O acesso do responsável é só um texto embaixo. -->
 <main id="view-home" class="wrap">
   <h1>Transporte Escolar</h1>
-  <p class="muted">Gestão de alunos, contratos e pagamentos via Pix.</p>
+  <p class="muted">Alunos, contratos e mensalidades via Pix, num só lugar.</p>
 
   <div class="cardbox" id="admin-setup">
     <button type="button" class="backbtn" id="back-home-admin-setup">← Voltar</button>
     <h2>Criar o administrador</h2>
-    <p class="muted">Primeira entrada: crie seu usuário e senha de administrador.</p>
+    <p class="muted">Passo 1 de 3: crie o usuário e a senha que você vai usar para entrar.</p>
     <form id="admin-setup-form">
       <label for="setup-user">Usuário</label>
       <input id="setup-user" autocomplete="username" required>
@@ -59,7 +77,7 @@
 <main id="view-parent-login" class="wrap hidden">
   <button type="button" class="backbtn" id="back-home-parent">← Voltar</button>
   <h1>Transporte Escolar</h1>
-  <p class="muted">Área dos Pais</p>
+  <p class="muted">Entre para ver seus filhos, assinar o contrato e pagar as mensalidades.</p>
   <div class="cardbox">
     <h2>Acesso do responsável</h2>
     <div class="tabs">
@@ -74,7 +92,7 @@
         <input id="parent-login-pass" type="password" autocomplete="current-password" required>
         <button type="button" class="eye" data-for="parent-login-pass" aria-label="Mostrar senha"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>Mostrar</span></button>
       </div>
-      <button class="big green" type="submit">Entrar</button>
+      <button class="big green" type="submit">Entrar na Área dos Pais</button>
     </form>
     <form id="parent-register-form" class="hidden">
       <label for="reg-name">Nome completo do responsável</label>
@@ -105,6 +123,7 @@
     <button type="button" class="secondary" id="admin-logout">Sair</button>
   </div></header>
   <main class="wrap">
+    <div id="setup-checklist"></div>
     <div id="admin-stats" class="stats" role="region" aria-label="Resumo do transporte escolar"></div>
     <div class="tabs">
       <button type="button" class="tab active" data-tab="overview">Visão geral</button>
@@ -245,7 +264,7 @@
     <h2>Contratos para assinar</h2>
     <div id="parent-contracts"></div>
     <h2>Minhas faturas</h2>
-    <p class="hint">Não há confirmação automática do banco sem gateway de pagamento. Depois de pagar no app do banco, toque em "Já paguei no banco" e o administrador confirma o recebimento.</p>
+    <p class="hint">Pague no app do seu banco e toque em "Já paguei no banco". O administrador confere o extrato e confirma o recebimento.</p>
     <div id="parent-invoices"></div>
   </main>
 </div>
@@ -265,7 +284,7 @@
 </div>
 
 <div class="toast" id="toast" role="status"></div>
-<footer>Transporte Escolar — os dados ficam salvos no servidor e aparecem em todos os aparelhos. Começando do zero: cadastre o administrador, a chave Pix e os primeiros alunos.</footer>
+<footer>EDUCAS Transportes — seus dados ficam salvos no servidor e aparecem em qualquer aparelho.</footer>
 
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/qrcode_UTF8.js"></script>

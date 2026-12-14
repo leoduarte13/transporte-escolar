@@ -81,8 +81,8 @@ function offlineBanner() {
   if (!b) {
     b = document.createElement('div');
     b.id = 'offline-banner';
-    b.setAttribute('style', 'display:none;background:#f59e0b;color:#111827;font-weight:700;text-align:center;padding:10px 12px;position:sticky;top:0;z-index:9999;');
-    b.textContent = 'Sem conexão com o servidor — mostrando cópia local, pode estar desatualizada';
+    b.className = 'offline-banner';
+    b.textContent = 'Sem conexão. Você está vendo a última cópia salva neste aparelho.';
     document.body.insertBefore(b, document.body.firstChild);
   }
   return b;
@@ -93,7 +93,7 @@ function setOffline(v) {
   b.style.display = v ? 'block' : 'none';
 }
 function requireOnline() {
-  if (!online) { toast('Sem conexão — tente novamente quando estiver online', false); return false; }
+  if (!online) { toast('Sem conexão. Conecte-se e tente de novo.', false); return false; }
   return true;
 }
 
@@ -258,6 +258,31 @@ function statusLabel(st) {
   return { pendente: 'Pendente', aguardando: 'Aguardando confirmação', pago: 'Pago' }[st] || st;
 }
 
+/* ---------- motion (motion-design/gsap-core, vanilla) ----------
+ * Contagem dos indicadores com easing power3.out (desacelera no fim),
+ * cascata curta entre cartões. Quem prefere movimento reduzido vê o
+ * número final direto, sem animação. */
+function prefersReducedMotion() {
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+function animateCount(el, target, delay) {
+  if (!el) return;
+  if (prefersReducedMotion() || !target) { el.textContent = target; return; }
+  var duration = 600, start = null;
+  function frame(now) {
+    if (start === null) start = now;
+    var t = Math.min(1, (now - start) / duration);
+    var eased = 1 - Math.pow(1 - t, 3); // power3.out
+    el.textContent = Math.round(target * eased);
+    if (t < 1) requestAnimationFrame(frame);
+  }
+  setTimeout(function () { requestAnimationFrame(frame); }, delay || 0);
+}
+/* Tela vazia que ensina o próximo passo (onboarding), nunca um beco. */
+function emptyState(title, text) {
+  return '<div class="empty"><b>' + esc(title) + '</b><p>' + text + '</p></div>';
+}
+
 /* ---------- página inicial: só o admin; responsável só por texto ---------- */
 function renderHome() {
   show('view-home');
@@ -280,13 +305,41 @@ function renderAdminStats() {
   var wait = state.invoices.filter(function (v) { return v.status === 'aguardando'; }).length;
   var paid = state.invoices.filter(function (v) { return v.status === 'pago'; }).length;
   el.innerHTML =
-    '<div class="stat"><b>' + total + '</b><span>Total de alunos</span></div>' +
-    '<div class="stat"><b>' + pend + '</b><span>Faturas pendentes</span></div>' +
-    '<div class="stat warn"><b>' + wait + '</b><span>Aguardando confirmação</span></div>' +
-    '<div class="stat"><b>' + paid + '</b><span>Faturas pagas</span></div>';
+    '<div class="stat"><b data-count="' + total + '">0</b><span>Total de alunos</span></div>' +
+    '<div class="stat"><b data-count="' + pend + '">0</b><span>Faturas pendentes</span></div>' +
+    '<div class="stat warn"><b data-count="' + wait + '">0</b><span>Aguardando confirmação</span></div>' +
+    '<div class="stat"><b data-count="' + paid + '">0</b><span>Faturas pagas</span></div>';
+  el.querySelectorAll('[data-count]').forEach(function (b, i) {
+    animateCount(b, Number(b.getAttribute('data-count')) || 0, i * 50);
+  });
+}
+/* Primeira configuração guiada (onboarding): 3 passos, progresso visível,
+ * some sozinha quando tudo está pronto. O passo 1 já vem concluído. */
+function renderSetupChecklist() {
+  var el = $('setup-checklist'); if (!el) return;
+  var steps = [
+    { done: true, text: 'Criar o administrador', tab: null, action: '' },
+    { done: !!(state.settings && state.settings.pixKey), text: 'Cadastrar a chave Pix para receber as mensalidades', tab: 'settings', action: 'Cadastrar chave Pix' },
+    { done: state.students.length > 0, text: 'Primeiros alunos: peça aos pais para cadastrar os filhos na Área dos Pais', tab: 'students', action: 'Ver alunos' }
+  ];
+  var doneCount = steps.filter(function (x) { return x.done; }).length;
+  if (doneCount === steps.length) { el.innerHTML = ''; return; }
+  var pct = Math.round(doneCount / steps.length * 100);
+  el.innerHTML = '<div class="setup" role="region" aria-label="Primeiros passos">' +
+    '<h2>Primeiros passos</h2><p class="muted">' + doneCount + ' de ' + steps.length + ' prontos. Falta pouco para começar a receber.</p>' +
+    '<div class="progress" aria-hidden="true"><i style="width:' + pct + '%"></i></div><ol>' +
+    steps.map(function (x, i) {
+      return '<li class="' + (x.done ? 'done' : '') + '"><span class="step-mark">' + (x.done ? '✓' : (i + 1)) + '</span>' +
+        '<span class="step-text">' + esc(x.text) + '</span>' +
+        (!x.done && x.tab ? '<button type="button" data-goto-tab="' + x.tab + '">' + esc(x.action) + '</button>' : '') + '</li>';
+    }).join('') + '</ol></div>';
+  el.querySelectorAll('[data-goto-tab]').forEach(function (b) {
+    b.onclick = function () { adminTab = b.getAttribute('data-goto-tab'); renderAdmin(); };
+  });
 }
 function renderAdmin() {
   show('view-admin');
+  renderSetupChecklist();
   renderAdminStats();
   document.querySelectorAll('#view-admin .tab').forEach(function (b) {
     b.classList.toggle('active', b.dataset.tab === adminTab);
@@ -317,7 +370,7 @@ function renderOverview() {
     '<div class="card"><b>' + late + '</b><span>Faturas atrasadas</span></div>' +
     '<div class="card"><b>' + waiting + '</b><span>Aguardando confirmação</span></div>' +
     '</div>' +
-    '<p class="hint">Sem gateway de pagamento conectado: o banco não confirma o Pix automaticamente. A confirmação é manual, após conferir o extrato.</p>';
+    '<p class="hint">O Pix não confirma sozinho. Confira o extrato do banco e confirme cada pagamento na aba Faturas.</p>';
 }
 function renderAdminStudents() {
   var q = ($('student-search').value || '').toLowerCase();
@@ -334,7 +387,9 @@ function renderAdminStudents() {
       '<br>Embarque: ' + esc(s.pickup || '') + ' • Desembarque: ' + esc(s.dropoff || '') + '</span></div>' +
       '<div class="rowbtns"><button data-edit="' + s.id + '">Editar</button>' +
       '<button class="danger" data-del="' + s.id + '">Excluir</button></div></div>';
-  }).join('') : '<p class="muted">Nenhum aluno cadastrado ainda. O cadastro é feito pelos próprios pais, na Área dos Pais.</p>';
+  }).join('') : (state.students.length
+      ? emptyState('Nenhum aluno encontrado', 'Confira a busca ou mude o filtro de status.')
+      : emptyState('Nenhum aluno ainda', 'Peça aos pais para cadastrar os filhos na Área dos Pais. Eles aparecem aqui na hora.'));
   $('admin-students').querySelectorAll('[data-edit]').forEach(function (b) {
     b.onclick = function () { openStudentEditor(b.dataset.edit); };
   });
@@ -362,7 +417,7 @@ function renderAdminContracts() {
     return '<div class="row"><div><b>Contrato — ' + esc(s.name || '') + '</b><br><span class="muted">' +
       (c.status === 'assinado' ? 'Assinado por ' + esc(c.signerName) + ' em ' + new Date(c.signedAt).toLocaleDateString('pt-BR') : 'Aguardando assinatura do responsável') +
       '</span>' + (c.signature ? '<br><img class="sigimg" src="' + c.signature + '" alt="Assinatura">' : '') + '</div></div>';
-  }).join('') : '<p class="muted">Nenhum contrato criado ainda.</p>';
+  }).join('') : emptyState('Nenhum contrato ainda', state.students.length ? 'Escolha um aluno acima e toque em Criar contrato. O responsável assina na Área dos Pais.' : 'Primeiro os pais cadastram os alunos. Depois você cria o contrato aqui.');
   $('contract-student').innerHTML = state.students.map(function (s) {
     return '<option value="' + s.id + '">' + esc(s.name) + ' — ' + esc((parentOf(s.parentId) || {}).name || '') + '</option>';
   }).join('');
@@ -385,7 +440,7 @@ function renderAdminInvoices() {
   }
   $('admin-invoices').innerHTML =
     (waiting.length ? '<h3>Aguardando confirmação</h3>' + waiting.map(row).join('') : '') +
-    '<h3>Todas as faturas</h3>' + (all.length ? all.map(row).join('') : '<p class="muted">Nenhuma fatura criada ainda.</p>');
+    '<h3>Todas as faturas</h3>' + (all.length ? all.map(row).join('') : emptyState('Nenhuma fatura ainda', state.students.length ? 'Crie uma fatura avulsa acima ou gere as mensalidades de todos os alunos de uma vez.' : 'Quando houver alunos cadastrados, você cria as mensalidades aqui.'));
   $('admin-invoices').querySelectorAll('[data-confirm]').forEach(function (b) {
     b.onclick = function () {
       if (!requireOnline()) return;
@@ -426,7 +481,7 @@ function renderSettings() {
   $('set-amount').value = st.defaultAmount;
   $('set-dueday').value = st.dueDay;
   var check = st.pixKey ? validatePixKey(st.pixKey, st.pixKeyType) : null;
-  $('pix-warning').textContent = check && !check.ok ? check.error : (check ? 'Chave válida (' + check.normalized + ').' : 'Cadastre a chave Pix para gerar os códigos de pagamento.');
+  $('pix-warning').textContent = check && !check.ok ? check.error : (check ? 'Chave válida (' + check.normalized + ').' : 'Cadastre a chave Pix. Sem ela, os pais não conseguem pagar.');
   $('pix-warning').className = check && !check.ok ? 'warn' : 'hint';
 }
 
@@ -451,7 +506,7 @@ function renderParentStudents() {
   $('parent-students').innerHTML = list.length ? list.map(function (s) {
     return '<div class="row"><div><b>' + esc(s.name) + '</b><br><span class="muted">' + esc(s.school || '') + ' • ' + esc(s.shift || '') +
       '<br>Embarque: ' + esc(s.pickup || '') + ' • Desembarque: ' + esc(s.dropoff || '') + '</span></div></div>';
-  }).join('') : '<p class="muted">Você ainda não cadastrou nenhum aluno. Use o formulário abaixo.</p>';
+  }).join('') : emptyState('Cadastre seu filho', 'Preencha o formulário abaixo. Leva menos de um minuto.');
 }
 function renderParentContracts() {
   var list = myContracts();
@@ -462,7 +517,7 @@ function renderParentContracts() {
       (c.clauses ? '<br><span class="muted">' + esc(c.clauses) + '</span>' : '') +
       (c.signature ? '<br><img class="sigimg" src="' + c.signature + '" alt="Assinatura">' : '') + '</div>' +
       (c.status === 'pendente' ? '<div class="rowbtns"><button data-sign="' + c.id + '">Assinar</button></div>' : '') + '</div>';
-  }).join('') : '<p class="muted">Nenhum contrato para assinar no momento. O administrador cria o contrato após o cadastro do aluno.</p>';
+  }).join('') : emptyState('Nenhum contrato para assinar', 'Quando o administrador criar o contrato do seu filho, ele aparece aqui para você assinar com o dedo.');
   $('parent-contracts').querySelectorAll('[data-sign]').forEach(function (b) {
     b.onclick = function () { openSignPad(b.dataset.sign); };
   });
@@ -478,7 +533,7 @@ function renderParentInvoices() {
       (v.status !== 'pago' ? '<button data-pix="' + v.id + '">Pagar via Pix</button>' : '') +
       (v.status === 'pendente' ? '<button data-report="' + v.id + '">Já paguei no banco</button>' : '') +
       '</div></div>';
-  }).join('') : '<p class="muted">Nenhuma fatura no momento.</p>';
+  }).join('') : emptyState('Nenhuma fatura no momento', 'Quando a mensalidade for lançada, ela aparece aqui com o Pix para pagar.');
   $('parent-invoices').querySelectorAll('[data-pix]').forEach(function (b) {
     b.onclick = function () { showPix(b.dataset.pix); };
   });
@@ -489,7 +544,7 @@ function renderParentInvoices() {
         .then(function () { return refreshData(); })
         .then(function () {
           renderParentInvoices();
-          toast('Avisado! A fatura ficou "Aguardando confirmação" até o administrador confirmar o recebimento.');
+          toast('Pronto! O administrador vai conferir o extrato e confirmar o pagamento.');
         })
         .catch(function (e) { toast(apiErrorMessage(e), false); });
     };
@@ -508,13 +563,13 @@ function showPix(invoiceId) {
     '<textarea readonly rows="3">' + esc(r.code) + '</textarea>' +
     '<div class="rowbtns"><button id="copy-' + invoiceId + '">Copiar código Pix</button>' +
     '<button id="copykey-' + invoiceId + '">Copiar só a chave</button></div>' +
-    '<p class="hint">Copiar o Pix <b>não</b> marca a fatura como paga. Pague no app do seu banco e depois toque em "Já paguei no banco". ' +
-    'Se pagar só com a chave (Pix manual), o valor não vem preenchido: digite ' + formatBRL(inv.amount) + ' na mão no app do banco.</p>';
+    '<p class="hint"><b>1.</b> Copie o código e pague no app do seu banco. <b>2.</b> Volte aqui e toque em "Já paguei no banco". ' +
+    'Copiar o código não marca a fatura como paga. Se pagar só com a chave, digite ' + formatBRL(inv.amount) + ' na mão no app do banco.</p>';
   try {
     var qr = qrcode(0, 'M'); qr.addData(r.code); qr.make();
     $('qr-' + invoiceId).innerHTML = qr.createSvgTag(4, 4);
   } catch (e) { $('qr-' + invoiceId).textContent = 'QR Code indisponível — copie o código abaixo.'; }
-  $('copy-' + invoiceId).onclick = function () { navigator.clipboard && navigator.clipboard.writeText(r.code); toast('Código Pix copiado. Lembre-se: isso ainda não marca como pago.'); };
+  $('copy-' + invoiceId).onclick = function () { navigator.clipboard && navigator.clipboard.writeText(r.code); toast('Código copiado. Pague no banco e toque em Já paguei no banco.'); };
   $('copykey-' + invoiceId).onclick = function () { navigator.clipboard && navigator.clipboard.writeText(r.key); toast('Chave Pix copiada. No Pix manual, digite o valor na mão.'); };
 }
 
@@ -606,7 +661,7 @@ document.addEventListener('DOMContentLoaded', function () {
           saveSession({ role: 'admin' });
           return refreshData();
         })
-        .then(function () { adminTab = 'overview'; toast('Administrador criado!'); renderAdmin(); });
+        .then(function () { adminTab = 'overview'; toast('Administrador criado. Agora cadastre a chave Pix.'); renderAdmin(); });
     });
   });
   $('admin-login-form-inner').addEventListener('submit', function (e) {
@@ -661,7 +716,7 @@ document.addEventListener('DOMContentLoaded', function () {
           saveSession({ role: 'parent', parentId: r.parent.id });
           return refreshData();
         })
-        .then(function () { toast('Conta criada! Agora cadastre seu filho.'); renderParent(); });
+        .then(function () { toast('Conta criada! Agora cadastre seu filho abaixo.'); renderParent(); });
     });
   });
   // Sair (cada área volta só para o próprio login)

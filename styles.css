@@ -1,7 +1,30 @@
-:root { --navy: #1d4ed8; --blue: #1d4ed8; --amber: #eab308; --yellow: #facc15; --teal: #1d4ed8; --green: #dbeafe; --ink: #1f2937; --muted: #6b7280; --line: #e5e7eb; --red: #dc2626; }
+/* Brand + design-system (3 camadas): primitivos -> semânticos -> componentes.
+   Marca EDUCAS: azul #1d4ed8 e amarelo #eab308/#facc15. Sem laranja, sem verde-azulado. */
+:root {
+  --blue-700: #1d4ed8; --blue-800: #1e40af; --blue-100: #dbeafe;
+  --yellow-500: #eab308; --yellow-400: #facc15;
+  --neutral-900: #111827; --neutral-800: #1f2937; --neutral-700: #374151;
+  --neutral-500: #6b7280; --neutral-400: #9ca3af; --neutral-300: #d1d5db;
+  --neutral-200: #e5e7eb; --neutral-100: #f3f4f6; --neutral-50: #f9fafb; --white: #ffffff;
+  --danger-700: #b91c1c; --danger-600: #dc2626; --danger-800: #991b1b;
+  --color-primary: var(--blue-700); --color-primary-hover: var(--blue-800);
+  --color-accent: var(--yellow-500); --color-accent-soft: var(--yellow-400);
+  --color-text: var(--neutral-800); --color-muted: var(--neutral-500);
+  --color-border: var(--neutral-200); --color-surface: var(--white);
+  --color-page: var(--neutral-100); --color-danger: var(--danger-600);
+  --button-bg: var(--color-primary); --button-bg-hover: var(--color-primary-hover);
+  --navy: var(--color-primary); --blue: var(--color-primary); --amber: var(--color-accent);
+  --yellow: var(--color-accent-soft); --teal: var(--color-primary); --green: var(--blue-100);
+  --ink: var(--color-text); --muted: var(--color-muted); --line: var(--color-border);
+  --red: var(--color-danger);
+  /* Motion (motion-design/gsap-core): personalidade Corporate, uma curva
+     assinatura para entradas e durações curta/padrão/longa. */
+  --ease-entrance: cubic-bezier(.05,.7,.1,1); --ease-standard: cubic-bezier(.2,0,0,1);
+  --motion-quick: 140ms; --motion-standard: 280ms; --motion-slow: 480ms;
+}
 /* Cores do projeto: AZUL (#1d4ed8) e AMARELO (#eab308 / #facc15). Sem laranja e sem verde-azulado. */
 * { box-sizing: border-box; }
-body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: #f3f4f6; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--color-page); }
 /* Página inicial: imagem EDUCAS na página toda (cover), bem visível como
    enviada, com véu branco bem leve (só o suficiente para o texto não
    brigar com a imagem). A logo fica visível ao redor do painel. O build
@@ -11,72 +34,72 @@ body { background-image: linear-gradient(rgba(255,255,255,.15), rgba(255,255,255
 #view-home { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; }
 #view-home h1, #view-home > .muted { text-shadow: 0 1px 4px rgba(255,255,255,.95); }
 #goto-parent { background: rgba(255,255,255,.88); border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.10); }
-.backbtn { background: #fff; color: var(--blue); border: 1px solid var(--blue); min-height: 44px; padding: 10px 14px; margin: 0 0 4px; font-size: .95rem; font-weight: 700; }
-.backbtn:hover { background: var(--yellow); color: #111; border-color: var(--yellow); }
+.backbtn { background: var(--color-surface); color: var(--blue); border: 1px solid var(--blue); min-height: 44px; padding: 10px 14px; margin: 0 0 4px; font-size: .95rem; font-weight: 700; }
+.backbtn:hover { background: var(--yellow); color: var(--neutral-900); border-color: var(--yellow); }
 .hidden { display: none !important; }
 .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
 h1 { font-size: 1.4rem; margin: 0 0 4px; }
 h2 { font-size: 1.15rem; margin: 24px 0 8px; }
 h3 { font-size: 1rem; margin: 20px 0 8px; }
 .muted { color: var(--muted); font-size: .9rem; }
-.warn { color: #b45309; font-weight: 600; }
+.warn { color: var(--danger-700); font-weight: 600; }
 .hint { color: var(--muted); font-size: .88rem; }
-header.top { color: #fff; padding: 18px 16px; }
+header.top { color: var(--color-surface); padding: 18px 16px; }
 header.top.admin { background: var(--navy); }
 header.top.parent { background: var(--teal); }
 header.top .wrap { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 header.top p { margin: 2px 0 0; opacity: .85; font-size: .9rem; }
-.cardbox { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-top: 16px; box-shadow: 0 12px 32px rgba(0,0,0,.16); }
+.cardbox { background: var(--color-surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-top: 16px; box-shadow: 0 12px 32px rgba(0,0,0,.16); }
 label { display: block; font-size: .9rem; font-weight: 600; margin: 12px 0 4px; }
-input, select, textarea { width: 100%; min-height: 44px; padding: 11px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 1rem; background: #fff; }
+input, select, textarea { width: 100%; min-height: 44px; padding: 11px 12px; border: 1px solid var(--neutral-300); border-radius: 8px; font-size: 1rem; background: var(--color-surface); }
 /* Foco visível no teclado: contorno azul de 3px (contraste alto sobre branco),
    para todos os elementos interativos — nunca remover o contorno de foco. */
 input:focus, select:focus, textarea:focus { outline: 3px solid var(--blue); outline-offset: 2px; border-color: var(--blue); }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .passwrap { display: flex; gap: 8px; align-items: stretch; }
 .passwrap input { flex: 1; }
-.eye { flex: none; width: auto; min-height: 44px; padding: 0 12px; background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 8px; cursor: pointer; font-size: .9rem; display: inline-flex; align-items: center; gap: 6px; }
+.eye { flex: none; width: auto; min-height: 44px; padding: 0 12px; background: var(--color-page); border: 1px solid var(--neutral-300); border-radius: 8px; cursor: pointer; font-size: .9rem; display: inline-flex; align-items: center; gap: 6px; }
 .eye svg { display: block; flex: none; }
-button { background: var(--navy); color: #fff; border: none; border-radius: 8px; min-height: 44px; padding: 12px 16px; font-size: 1rem; cursor: pointer; margin-top: 14px; }
+button { background: var(--navy); color: var(--color-surface); border: none; border-radius: 8px; min-height: 44px; padding: 12px 16px; font-size: 1rem; cursor: pointer; margin-top: 14px; }
 button:disabled { opacity: .65; cursor: progress; }
-button.secondary { background: #fff; color: var(--navy); border: 1px solid var(--navy); }
-button.danger { background: #fff; color: var(--red); border: 1px solid var(--red); }
+button.secondary { background: var(--color-surface); color: var(--navy); border: 1px solid var(--navy); }
+button.danger { background: var(--color-surface); color: var(--red); border: 1px solid var(--red); }
 button.green { background: var(--teal); }
 button.big { width: 100%; padding: 14px; font-size: 1.05rem; }
 .divider { display: flex; align-items: center; gap: 12px; margin: 26px 0 0; color: var(--muted); }
 .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .linklike { display: block; width: 100%; background: none; border: none; color: var(--teal); font-size: 1.05rem; font-weight: 700; text-align: center; padding: 14px 0 4px; margin-top: 6px; cursor: pointer; text-decoration: underline; }
 .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
-.tab { background: #fff; color: var(--ink); border: 1px solid var(--line); margin: 0; min-height: 44px; padding: 10px 14px; font-size: .95rem; }
-.tab.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+.tab { background: var(--color-surface); color: var(--ink); border: 1px solid var(--line); margin: 0; min-height: 44px; padding: 10px 14px; font-size: .95rem; }
+.tab.active { background: var(--navy); color: var(--color-surface); border-color: var(--navy); }
 #view-parent .tab.active { background: var(--teal); border-color: var(--teal); }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 12px; }
-.card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.card { background: var(--color-surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
 .card b { display: block; font-size: 1.25rem; }
 .card span { color: var(--muted); font-size: .88rem; }
-.row { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-top: 10px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.row { background: var(--color-surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-top: 10px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .rowbtns { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
 .rowbtns button { margin-top: 0; min-height: 44px; padding: 10px 14px; font-size: .92rem; }
-.sigimg { max-width: 220px; border: 1px solid var(--line); border-radius: 6px; margin-top: 8px; background: #fff; }
-.pixbox { width: 100%; background: #f9fafb; border: 1px dashed #d1d5db; border-radius: 8px; padding: 12px; margin-top: 10px; }
+.sigimg { max-width: 220px; border: 1px solid var(--line); border-radius: 6px; margin-top: 8px; background: var(--color-surface); }
+.pixbox { width: 100%; background: var(--neutral-50); border: 1px dashed var(--neutral-300); border-radius: 8px; padding: 12px; margin-top: 10px; }
 .pixbox textarea { font-size: .8rem; margin-top: 8px; }
 .qr { display: flex; justify-content: center; margin: 8px 0; }
 .qr svg { max-width: 220px; width: 100%; height: auto; }
-#sign-canvas { width: 100%; height: 180px; border: 2px dashed #9ca3af; border-radius: 8px; background: #fff; touch-action: none; }
+#sign-canvas { width: 100%; height: 180px; border: 2px dashed var(--neutral-400); border-radius: 8px; background: var(--color-surface); touch-action: none; }
 .modal { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
 .modal .cardbox { margin: 0; width: 100%; max-width: 520px; max-height: 92vh; overflow: auto; }
-.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #111827; color: #fff; padding: 12px 18px; border-radius: 10px; max-width: 92vw; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--neutral-900)827; color: var(--color-surface); padding: 12px 18px; border-radius: 10px; max-width: 92vw; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
 .toast.show { opacity: 1; }
-.toast.err { background: #991b1b; }
+.toast.err { background: var(--danger-800); }
 /* ---------- loading + topo da página inicial (EDUCAS Transportes) ---------- */
 /* A imagem é 1672x941 (16:9). Com "contain" ela aparece inteira, sem cortar o logo
    e sem distorcer, no celular (retrato) e no PC. Ela nunca vai atrás do formulário. */
-#loading-screen { position: fixed; inset: 0; z-index: 50; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: opacity .5s ease; }
+#loading-screen { position: fixed; inset: 0; z-index: 50; background: var(--color-surface); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: opacity .5s ease; }
 #loading-screen::before, #loading-screen::after { content: ""; position: absolute; left: 0; right: 0; height: 8px; background: var(--amber); }
 #loading-screen::before { top: 0; }
-#loading-screen::after { bottom: 0; background: #111; }
+#loading-screen::after { bottom: 0; background: var(--neutral-900); }
 #loading-screen img { width: min(92vw, 760px); max-height: 62vh; object-fit: contain; }
-#loading-screen .loader { width: 44px; height: 44px; margin-top: 28px; border: 4px solid #eee; border-top-color: var(--amber); border-radius: 50%; animation: spin 1s linear infinite; }
+#loading-screen .loader { width: 44px; height: 44px; margin-top: 28px; border: 4px solid var(--neutral-200); border-top-color: var(--amber); border-radius: 50%; animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 #loading-screen p { color: var(--muted); font-size: .95rem; margin: 14px 0 0; }
 #loading-screen.done { opacity: 0; pointer-events: none; }
@@ -86,11 +109,11 @@ button.big { width: 100%; padding: 14px; font-size: 1.05rem; }
 @media (max-width: 600px) {
   body { background-attachment: scroll; }
 }
-footer { text-align: center; color: #374151; font-size: .82rem; padding: 24px 12px; background: rgba(255,255,255,.55); }
+footer { text-align: center; color: var(--neutral-700); font-size: .82rem; padding: 24px 12px; background: rgba(255,255,255,.55); }
 
 /* ---------- faixa de indicadores do admin (App Shell) ---------- */
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
-.stat { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 10px; padding: 14px; }
+.stat { background: var(--color-surface); border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 10px; padding: 14px; }
 .stat.warn { border-left-color: var(--amber); }
 .stat b { display: block; font-size: 1.4rem; color: var(--blue); line-height: 1.2; }
 .stat span { color: var(--muted); font-size: .88rem; }
@@ -104,11 +127,52 @@ footer { text-align: center; color: #374151; font-size: .82rem; padding: 24px 12
 .filters label { margin-top: 0; }
 
 /* ---------- erros junto ao campo (validação inline) ---------- */
-/* Vermelho #b91c1c sobre branco: contraste ~5,9:1 (mínimo 4,5:1). */
-.field-error { color: #b91c1c; font-size: .88rem; font-weight: 600; margin: 6px 0 0; }
-input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: #dc2626; }
+/* Vermelho var(--danger-700) sobre branco: contraste ~5,9:1 (mínimo 4,5:1). */
+.field-error { color: var(--danger-700); font-size: .88rem; font-weight: 600; margin: 6px 0 0; }
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--color-danger); }
 
 /* ---------- movimento reduzido ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- motion-design + gsap-core (CSS/vanilla, sem biblioteca) ----------
+   Um momento orquestrado por tela: painel entra, indicadores sobem em
+   cascata curta (<500ms no total), toque responde em <150ms. Só transform
+   e opacity (nunca width/height). prefers-reduced-motion desliga tudo. */
+@keyframes panel-in { from { opacity: 0; transform: translateY(16px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes loading-in { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+#view-home .cardbox, #view-parent-login .cardbox { animation: panel-in var(--motion-slow) var(--ease-entrance) both; }
+#loading-screen img { animation: loading-in 600ms var(--ease-entrance) both; }
+#loading-screen .loader { border-top-color: var(--color-accent); }
+.stat { animation: rise-in var(--motion-standard) var(--ease-entrance) both; }
+.stat:nth-child(2) { animation-delay: 50ms; } .stat:nth-child(3) { animation-delay: 100ms; }
+.stat:nth-child(4) { animation-delay: 150ms; }
+button { transition: background-color var(--motion-quick) var(--ease-standard), transform var(--motion-quick) var(--ease-standard), box-shadow var(--motion-standard) var(--ease-standard); }
+button:active:not(:disabled) { transform: scale(.97); }
+button.big:hover:not(:disabled), button:not(.secondary):not(.danger):not(.tab):not(.eye):not(.backbtn):not(.linklike):hover:not(:disabled) { background: var(--button-bg-hover); }
+.tab, .eye, .backbtn, .linklike { transition: background-color var(--motion-quick) var(--ease-standard), color var(--motion-quick) var(--ease-standard), transform var(--motion-quick) var(--ease-standard); }
+.card, .row { transition: transform var(--motion-standard) var(--ease-standard), box-shadow var(--motion-standard) var(--ease-standard); }
+@media (hover: hover) { .card:hover, .row:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(17,24,39,.10); } }
+.modal .cardbox { animation: panel-in 320ms var(--ease-entrance) both; }
+.toast { transform: translate(-50%, 8px); transition: opacity var(--motion-standard) var(--ease-standard), transform var(--motion-standard) var(--ease-standard); }
+.toast.show { transform: translate(-50%, 0); }
+.offline-banner { display: none; background: var(--color-accent-soft); color: var(--neutral-900); font-weight: 700; text-align: center; padding: 10px 12px; position: sticky; top: 0; z-index: 9999; }
+
+/* ---------- onboarding: checklist + telas vazias ---------- */
+.setup { background: var(--color-surface); border: 1px solid var(--color-border); border-top: 4px solid var(--color-accent); border-radius: 12px; padding: 18px 20px; margin-top: 16px; animation: rise-in var(--motion-standard) var(--ease-entrance) both; }
+.setup h2 { margin: 0 0 4px; }
+.setup .progress { height: 8px; background: var(--neutral-200); border-radius: 99px; overflow: hidden; margin: 12px 0; }
+.setup .progress i { display: block; height: 100%; background: var(--color-primary); border-radius: 99px; transition: width var(--motion-slow) var(--ease-entrance); }
+.setup ol { list-style: none; margin: 0; padding: 0; }
+.setup li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--color-border); flex-wrap: wrap; }
+.setup li:first-child { border-top: none; }
+.setup .step-mark { flex: none; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: .85rem; font-weight: 800; background: var(--neutral-200); color: var(--color-muted); }
+.setup li.done .step-mark { background: var(--color-primary); color: var(--white); }
+.setup li.done .step-text { color: var(--color-muted); text-decoration: line-through; }
+.setup li .step-text { flex: 1; min-width: 180px; }
+.setup li button { margin: 0; min-height: 44px; padding: 10px 14px; }
+.empty { background: var(--color-surface); border: 1px dashed var(--neutral-300); border-radius: 12px; padding: 22px; margin-top: 12px; text-align: center; }
+.empty b { display: block; font-size: 1.02rem; margin-bottom: 6px; }
+.empty p { color: var(--color-muted); margin: 0 auto; max-width: 46ch; }
