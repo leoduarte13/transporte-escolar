@@ -65,3 +65,11 @@ node test/test.js        # lógica: Pix (BR Code/CRC16), logins, contratos, fatu
 ## Licença
 
 Uso pessoal do responsável pelo transporte escolar.
+
+### Alerta de deploy (2026-12-14)
+
+No direct upload, `upsert-hashes` registra os hashes mesmo se o conteúdo
+nunca foi enviado — o site responde HTTP 500 nos assets e check-missing
+retorna vazio. Antes do phase2, confirme que o upload subiu os arquivos
+novos (successful_key_count) e que `missing.json` é da rodada atual,
+nunca reaproveitado de deploy anterior.
