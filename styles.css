@@ -88,7 +88,7 @@ button.big { width: 100%; padding: 14px; font-size: 1.05rem; }
 #sign-canvas { width: 100%; height: 180px; border: 2px dashed var(--neutral-400); border-radius: 8px; background: var(--color-surface); touch-action: none; }
 .modal { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
 .modal .cardbox { margin: 0; width: 100%; max-width: 520px; max-height: 92vh; overflow: auto; }
-.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--neutral-900)827; color: var(--color-surface); padding: 12px 18px; border-radius: 10px; max-width: 92vw; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--neutral-900); color: var(--color-surface); padding: 12px 18px; border-radius: 10px; max-width: 92vw; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
 .toast.show { opacity: 1; }
 .toast.err { background: var(--danger-800); }
 /* ---------- loading + topo da página inicial (EDUCAS Transportes) ---------- */

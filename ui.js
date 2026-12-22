@@ -17,12 +17,20 @@ var online = true;
 function loadState() {
   try {
     var raw = localStorage.getItem(LS_KEY);
-    if (raw) { var s = JSON.parse(raw); if (s && s.settings) return s; }
+    if (raw) { var s = JSON.parse(raw); if (s && s.settings) return sanitizeCache(s); }
   } catch (e) {}
   return emptyState();
 }
+/* O cache offline nunca guarda CPF nem assinatura (dados sensíveis ficam
+   só no servidor). A cópia em memória, com a sessão aberta, não muda. */
+function sanitizeCache(s) {
+  var copy = JSON.parse(JSON.stringify(s));
+  (copy.parents || []).forEach(function (p) { delete p.cpf; });
+  (copy.contracts || []).forEach(function (c) { delete c.signature; delete c.signerCpf; delete c.signer_cpf; });
+  return copy;
+}
 /* saveState() agora só atualiza o cache com o que veio do servidor. */
-function saveState() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} }
+function saveState() { try { localStorage.setItem(LS_KEY, JSON.stringify(sanitizeCache(state))); } catch (e) {} }
 function loadSession() {
   try { return JSON.parse(sessionStorage.getItem(SS_KEY) || 'null'); } catch (e) { return null; }
 }
@@ -34,7 +42,7 @@ function getToken() { try { return sessionStorage.getItem(TOKEN_KEY) || ''; } ca
 function setToken(t) {
   try { t ? sessionStorage.setItem(TOKEN_KEY, t) : sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
 }
-function setHasAdmin(v) { hasAdmin = !!v; state.admin = hasAdmin ? (state.admin || { username: '' }) : null; }
+function setHasAdmin(v) { hasAdmin = !!v; if (!state || typeof state !== 'object') state = emptyState(); state.admin = hasAdmin ? (state.admin || { username: '' }) : null; }
 
 /* ---------- cliente da API ---------- */
 function api(path, opts) {
@@ -98,20 +106,31 @@ function requireOnline() {
 }
 
 /* ---------- sincronização com o servidor ---------- */
+/* O servidor devolve colunas do banco (parent_id, due_date...); a tela usa
+   camelCase (parentId, dueDate...). Normaliza na entrada. */
+function normalizeRows(rows) {
+  return (rows || []).map(function (r) {
+    var o = {};
+    Object.keys(r || {}).forEach(function (k) {
+      o[k.replace(/_([a-z])/g, function (_, c) { return c.toUpperCase(); })] = r[k];
+    });
+    return o;
+  });
+}
 function applyAdminData(d) {
   state.settings = d.settings || state.settings;
-  state.parents = d.parents || [];
-  state.students = d.students || [];
-  state.contracts = d.contracts || [];
-  state.invoices = d.invoices || [];
+  state.parents = normalizeRows(d.parents);
+  state.students = normalizeRows(d.students);
+  state.contracts = normalizeRows(d.contracts);
+  state.invoices = normalizeRows(d.invoices);
   setHasAdmin(true);
   saveState(); // atualiza o cache com a cópia do servidor
 }
 function applyParentData(d) {
   if (d.parent) state.parents = [d.parent];
-  state.students = d.students || [];
-  state.contracts = d.contracts || [];
-  state.invoices = d.invoices || [];
+  state.students = normalizeRows(d.students);
+  state.contracts = normalizeRows(d.contracts);
+  state.invoices = normalizeRows(d.invoices);
   if (d.settings) state.settings = Object.assign({}, state.settings, d.settings);
   saveState(); // atualiza o cache com a cópia do servidor
 }
@@ -125,6 +144,11 @@ function logout() {
   var p = api('/api/logout', { method: 'POST' }).catch(function () {});
   setToken('');
   saveSession(null);
+  // Apaga a cópia local inteira: nada de dados de alunos/pais fica no aparelho.
+  try { localStorage.removeItem(LS_KEY); } catch (e) {}
+  var hadAdmin = hasAdmin;
+  state = emptyState();
+  setHasAdmin(hadAdmin);
   return p;
 }
 
@@ -187,6 +211,7 @@ function clearFormErrors(form) {
 function errorFieldFor(form, msg) {
   var m = String(msg || '').toLowerCase();
   var byId = function (id) { return form.querySelector('#' + id); };
+  if (/código de instalação|codigo de instalacao/.test(m)) return byId('setup-code');
   if (/nova senha/.test(m)) return byId('new-pass');
   if (/não conferem/.test(m)) return byId('reg-pass2');
   if (/conta não encontrada|não encontrada/.test(m)) return byId('parent-login-id');
@@ -278,8 +303,12 @@ function animateCount(el, target, delay) {
   }
   setTimeout(function () { requestAnimationFrame(frame); }, delay || 0);
 }
-/* Tela vazia que ensina o próximo passo (onboarding), nunca um beco. */
-function emptyState(title, text) {
+/* Tela vazia que ensina o próximo passo (onboarding), nunca um beco.
+   NÃO chamar de emptyState: esse nome é a fábrica de estado do app.js
+   (objeto com settings/admin/listas). A colisão fazia `state` virar a
+   string HTML da tela vazia num aparelho sem cache, e setHasAdmin
+   quebrava com "Cannot create property 'admin' on string...". */
+function emptyBox(title, text) {
   return '<div class="empty"><b>' + esc(title) + '</b><p>' + text + '</p></div>';
 }
 
@@ -386,12 +415,24 @@ function renderAdminStudents() {
       '<br>Responsável: ' + esc(p.name || '') + ' • ' + esc(p.phone || '') +
       '<br>Embarque: ' + esc(s.pickup || '') + ' • Desembarque: ' + esc(s.dropoff || '') + '</span></div>' +
       '<div class="rowbtns"><button data-edit="' + s.id + '">Editar</button>' +
+      (p.id ? '<button data-resetpass="' + p.id + '" data-parentname="' + esc(p.name || '') + '">Redefinir senha do responsável</button>' : '') +
       '<button class="danger" data-del="' + s.id + '">Excluir</button></div></div>';
   }).join('') : (state.students.length
-      ? emptyState('Nenhum aluno encontrado', 'Confira a busca ou mude o filtro de status.')
-      : emptyState('Nenhum aluno ainda', 'Peça aos pais para cadastrar os filhos na Área dos Pais. Eles aparecem aqui na hora.'));
+      ? emptyBox('Nenhum aluno encontrado', 'Confira a busca ou mude o filtro de status.')
+      : emptyBox('Nenhum aluno ainda', 'Peça aos pais para cadastrar os filhos na Área dos Pais. Eles aparecem aqui na hora.'));
   $('admin-students').querySelectorAll('[data-edit]').forEach(function (b) {
     b.onclick = function () { openStudentEditor(b.dataset.edit); };
+  });
+  $('admin-students').querySelectorAll('[data-resetpass]').forEach(function (b) {
+    b.onclick = function () {
+      var nova = prompt('Nova senha para ' + (b.dataset.parentname || 'o responsável') + ' (ao menos 8 caracteres). Passe a senha para ele(a) entrar e trocar depois:');
+      if (nova === null) return;
+      if (nova.length < 8) { toast('A nova senha deve ter ao menos 8 caracteres.', false); return; }
+      if (!requireOnline()) return;
+      api('/api/admin/parents/' + encodeURIComponent(b.dataset.resetpass) + '/reset-password', { method: 'POST', body: { newPassword: nova } })
+        .then(function () { toast('Senha do responsável redefinida.'); })
+        .catch(function (e) { toast(apiErrorMessage(e), false); });
+    };
   });
   $('admin-students').querySelectorAll('[data-del]').forEach(function (b) {
     b.onclick = function () {
@@ -417,7 +458,7 @@ function renderAdminContracts() {
     return '<div class="row"><div><b>Contrato — ' + esc(s.name || '') + '</b><br><span class="muted">' +
       (c.status === 'assinado' ? 'Assinado por ' + esc(c.signerName) + ' em ' + new Date(c.signedAt).toLocaleDateString('pt-BR') : 'Aguardando assinatura do responsável') +
       '</span>' + (c.signature ? '<br><img class="sigimg" src="' + c.signature + '" alt="Assinatura">' : '') + '</div></div>';
-  }).join('') : emptyState('Nenhum contrato ainda', state.students.length ? 'Escolha um aluno acima e toque em Criar contrato. O responsável assina na Área dos Pais.' : 'Primeiro os pais cadastram os alunos. Depois você cria o contrato aqui.');
+  }).join('') : emptyBox('Nenhum contrato ainda', state.students.length ? 'Escolha um aluno acima e toque em Criar contrato. O responsável assina na Área dos Pais.' : 'Primeiro os pais cadastram os alunos. Depois você cria o contrato aqui.');
   $('contract-student').innerHTML = state.students.map(function (s) {
     return '<option value="' + s.id + '">' + esc(s.name) + ' — ' + esc((parentOf(s.parentId) || {}).name || '') + '</option>';
   }).join('');
@@ -435,16 +476,28 @@ function renderAdminInvoices() {
       esc(v.reference || '') + ' • Vencimento: ' + esc(v.dueDate) + ' • ' + statusLabel(v.status) + pix + '</span></div>' +
       (v.status === 'aguardando'
         ? '<div class="rowbtns"><button data-confirm="' + v.id + '">Confirmar recebimento</button><button class="danger" data-reject="' + v.id + '">Não recebi</button></div>'
-        : (v.amount <= 0 ? '<div class="rowbtns"><button data-fix="' + v.id + '">Corrigir valor</button></div>' : '')) +
+        : (v.status === 'pendente'
+          ? '<div class="rowbtns"><button data-confirm-direct="' + v.id + '">Confirmar recebimento</button>' + (v.amount <= 0 ? '<button data-fix="' + v.id + '">Corrigir valor</button>' : '') + '</div>'
+          : (v.amount <= 0 ? '<div class="rowbtns"><button data-fix="' + v.id + '">Corrigir valor</button></div>' : ''))) +
       '</div>';
   }
   $('admin-invoices').innerHTML =
     (waiting.length ? '<h3>Aguardando confirmação</h3>' + waiting.map(row).join('') : '') +
-    '<h3>Todas as faturas</h3>' + (all.length ? all.map(row).join('') : emptyState('Nenhuma fatura ainda', state.students.length ? 'Crie uma fatura avulsa acima ou gere as mensalidades de todos os alunos de uma vez.' : 'Quando houver alunos cadastrados, você cria as mensalidades aqui.'));
+    '<h3>Todas as faturas</h3>' + (all.length ? all.map(row).join('') : emptyBox('Nenhuma fatura ainda', state.students.length ? 'Crie uma fatura avulsa acima ou gere as mensalidades de todos os alunos de uma vez.' : 'Quando houver alunos cadastrados, você cria as mensalidades aqui.'));
   $('admin-invoices').querySelectorAll('[data-confirm]').forEach(function (b) {
     b.onclick = function () {
       if (!requireOnline()) return;
       api('/api/admin/invoices/' + encodeURIComponent(b.dataset.confirm) + '/confirm', { method: 'POST' })
+        .then(function () { return refreshData(); })
+        .then(function () { renderAdminInvoices(); renderOverview(); toast('Pagamento confirmado como Pago.'); })
+        .catch(function (e) { toast(apiErrorMessage(e), false); });
+    };
+  });
+  $('admin-invoices').querySelectorAll('[data-confirm-direct]').forEach(function (b) {
+    b.onclick = function () {
+      if (!confirm('O responsável não avisou pelo app. Você conferiu no extrato do banco que o pagamento caiu? Só confirme se o dinheiro entrou.')) return;
+      if (!requireOnline()) return;
+      api('/api/admin/invoices/' + encodeURIComponent(b.dataset.confirmDirect) + '/confirm', { method: 'POST' })
         .then(function () { return refreshData(); })
         .then(function () { renderAdminInvoices(); renderOverview(); toast('Pagamento confirmado como Pago.'); })
         .catch(function (e) { toast(apiErrorMessage(e), false); });
@@ -506,7 +559,7 @@ function renderParentStudents() {
   $('parent-students').innerHTML = list.length ? list.map(function (s) {
     return '<div class="row"><div><b>' + esc(s.name) + '</b><br><span class="muted">' + esc(s.school || '') + ' • ' + esc(s.shift || '') +
       '<br>Embarque: ' + esc(s.pickup || '') + ' • Desembarque: ' + esc(s.dropoff || '') + '</span></div></div>';
-  }).join('') : emptyState('Cadastre seu filho', 'Preencha o formulário abaixo. Leva menos de um minuto.');
+  }).join('') : emptyBox('Cadastre seu filho', 'Preencha o formulário abaixo. Leva menos de um minuto.');
 }
 function renderParentContracts() {
   var list = myContracts();
@@ -517,7 +570,7 @@ function renderParentContracts() {
       (c.clauses ? '<br><span class="muted">' + esc(c.clauses) + '</span>' : '') +
       (c.signature ? '<br><img class="sigimg" src="' + c.signature + '" alt="Assinatura">' : '') + '</div>' +
       (c.status === 'pendente' ? '<div class="rowbtns"><button data-sign="' + c.id + '">Assinar</button></div>' : '') + '</div>';
-  }).join('') : emptyState('Nenhum contrato para assinar', 'Quando o administrador criar o contrato do seu filho, ele aparece aqui para você assinar com o dedo.');
+  }).join('') : emptyBox('Nenhum contrato para assinar', 'Quando o administrador criar o contrato do seu filho, ele aparece aqui para você assinar com o dedo.');
   $('parent-contracts').querySelectorAll('[data-sign]').forEach(function (b) {
     b.onclick = function () { openSignPad(b.dataset.sign); };
   });
@@ -533,7 +586,7 @@ function renderParentInvoices() {
       (v.status !== 'pago' ? '<button data-pix="' + v.id + '">Pagar via Pix</button>' : '') +
       (v.status === 'pendente' ? '<button data-report="' + v.id + '">Já paguei no banco</button>' : '') +
       '</div></div>';
-  }).join('') : emptyState('Nenhuma fatura no momento', 'Quando a mensalidade for lançada, ela aparece aqui com o Pix para pagar.');
+  }).join('') : emptyBox('Nenhuma fatura no momento', 'Quando a mensalidade for lançada, ela aparece aqui com o Pix para pagar.');
   $('parent-invoices').querySelectorAll('[data-pix]').forEach(function (b) {
     b.onclick = function () { showPix(b.dataset.pix); };
   });
@@ -655,7 +708,7 @@ document.addEventListener('DOMContentLoaded', function () {
     e.preventDefault();
     if (!requireOnline()) return;
     submitForm(e.target, function () {
-      return api('/api/admin/setup', { method: 'POST', body: { username: $('setup-user').value, password: $('setup-pass').value }, auth: false })
+      return api('/api/admin/setup', { method: 'POST', body: { username: $('setup-user').value, password: $('setup-pass').value, setupCode: $('setup-code').value }, auth: false })
         .then(function (r) {
           setToken(r.token); setHasAdmin(true);
           saveSession({ role: 'admin' });
@@ -773,12 +826,26 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   $('batch-invoices').addEventListener('click', function () {
     if (!requireOnline()) return;
+    var reference = $('batch-ref').value.trim();
+    var dueDate = $('batch-due').value;
+    if (!reference || !dueDate) { toast('Preencha a referência e o vencimento antes de gerar.', false); return; }
+    var actives = state.students.filter(function (x) { return x.active; });
+    var dupIds = {};
+    state.invoices.forEach(function (v) { if (v.reference === reference) dupIds[v.studentId] = true; });
+    var toCreate = actives.filter(function (x) { return !dupIds[x.id]; }).length;
+    var skipped = actives.length - toCreate;
+    if (!toCreate) { toast('Nada a gerar: todos os alunos ativos já têm fatura com esta referência.', false); return; }
+    if (!confirm('Serão criadas ' + toCreate + ' fatura(s) de "' + reference + '"' +
+      (skipped ? ' (' + skipped + ' aluno(s) já têm esta referência e serão pulados)' : '') + '. Continuar?')) return;
     var btn = $('batch-invoices');
     var orig = btn.textContent;
     btn.disabled = true; btn.textContent = 'Gerando…';
-    api('/api/admin/invoices/batch', { method: 'POST', body: { reference: $('batch-ref').value, dueDate: $('batch-due').value } })
-      .then(function () { return refreshData(); })
-      .then(function () { renderAdminInvoices(); toast('Mensalidades geradas em lote.'); })
+    api('/api/admin/invoices/batch', { method: 'POST', body: { reference: reference, dueDate: dueDate } })
+      .then(function (r) { return refreshData().then(function () { return r; }); })
+      .then(function (r) {
+        renderAdminInvoices();
+        toast('Mensalidades geradas: ' + (r.count || 0) + ' criada(s)' + (r.skipped ? ', ' + r.skipped + ' pulada(s) por já existir' : '') + '.');
+      })
       .then(function () { btn.disabled = false; btn.textContent = orig; }, function (err) { btn.disabled = false; btn.textContent = orig; throw err; })
       .catch(function (err) { toast(apiErrorMessage(err), false); });
   });

@@ -125,11 +125,48 @@ function parseTLV(code) {
   assert.ok(/@keyframes panel-in/.test(css) && /--ease-entrance/.test(css), 'motion: entrada orquestrada com easing assinatura');
   assert.ok(ui.includes('function animateCount') && ui.includes('prefersReducedMotion'), 'indicadores contando, respeitando movimento reduzido');
   assert.ok(html.includes('id="setup-checklist"') && ui.includes('function renderSetupChecklist'), 'onboarding: checklist de primeiros passos');
-  assert.ok(ui.includes('function emptyState'), 'telas vazias com proximo passo');
+  assert.ok(ui.includes('function emptyBox'), 'telas vazias com proximo passo (emptyBox, sem colidir com emptyState do app.js)');
   assert.ok(/<meta name="description"/.test(html) && /property="og:image"/.test(html) && /twitter:card/.test(html), 'meta description + Open Graph/Twitter');
   assert.ok(html.includes('application/ld+json') && html.includes('EDUCAS Transportes'), 'schema JSON-LD da organizacao');
   assert.ok(/rel="icon"/.test(html) && /name="theme-color" content="#1d4ed8"/.test(html), 'favicon e theme-color azul');
   assert.ok(html.includes('Passo 1 de 3'), 'copy direta na primeira configuracao');
+
+
+  // 6. Regressão 2026-12-22: aparelho SEM cache (primeira visita) não pode
+  //    quebrar ao criar/entrar como admin. A colisão emptyState (fábrica de
+  //    estado do app.js x tela vazia do ui.js) fazia `state` virar string e
+  //    setHasAdmin lançar "Cannot create property 'admin' on string...".
+  {
+    const vm = require('vm');
+    const store = () => ({ getItem: () => null, setItem: () => {}, removeItem: () => {} });
+    const sandbox = {
+      console, setTimeout, clearTimeout, Promise, JSON, Math, Date,
+      localStorage: store(), sessionStorage: store(),
+      document: { addEventListener: () => {}, getElementById: () => null, querySelectorAll: () => [] },
+      fetch: () => Promise.reject(new Error('sem rede no teste')),
+    };
+    sandbox.window = sandbox;
+    vm.createContext(sandbox);
+    const appSrc = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+    vm.runInContext(appSrc + '\n' + ui + `
+      ;globalThis.__t = { get state() { return state; }, setHasAdmin, emptyState, emptyBox, applyAdminData };`, sandbox);
+    const t = sandbox.__t;
+    assert.equal(typeof t.state, 'object', 'state inicial (sem cache) e objeto, nao string HTML');
+    assert.ok(t.state.settings && Array.isArray(t.state.students), 'state inicial tem settings e listas');
+    t.setHasAdmin(false);
+    assert.equal(t.state.admin, null);
+    // fluxo pos-criacao do admin com codigo correto (resposta simulada da API):
+    t.setHasAdmin(true);
+    assert.ok(t.state.admin, 'setHasAdmin(true) nao quebra e marca admin');
+    t.applyAdminData({ settings: t.state.settings, parents: [], students: [], contracts: [], invoices: [] });
+    assert.ok(Array.isArray(t.state.students), 'applyAdminData funciona no aparelho novo');
+    assert.ok(t.emptyBox('Titulo', 'Texto').includes('class="empty"'), 'emptyBox gera a tela vazia');
+    assert.equal(typeof t.emptyState(), 'object', 'emptyState continua sendo a fabrica de estado');
+  }
+  // trava de seguranca do setup continua no servidor (sem codigo em claro aqui)
+  const apiSrc = fs.readFileSync(path.join(root, 'functions/api/[[route]].js'), 'utf8');
+  assert.ok(apiSrc.includes('SETUP_CODE_HASH') && apiSrc.includes('Código de instalação incorreto'), 'codigo de instalacao obrigatorio no servidor');
+  assert.ok(/MIN_PASSWORD\s*=\s*8/.test(apiSrc), 'senha minima de 8 no servidor');
 
   console.log('TODOS OS TESTES PASSARAM');
   console.log('Exemplo de código Pix:', pix.code);

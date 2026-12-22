@@ -41,15 +41,18 @@
   <div class="cardbox" id="admin-setup">
     <button type="button" class="backbtn" id="back-home-admin-setup">← Voltar</button>
     <h2>Criar o administrador</h2>
-    <p class="muted">Passo 1 de 3: crie o usuário e a senha que você vai usar para entrar.</p>
+    <p class="muted">Passo 1 de 3: crie o usuário e a senha que você vai usar para entrar. Para proteger o painel, informe também o código de instalação que só você tem.</p>
     <form id="admin-setup-form">
+      <label for="setup-code">Código de instalação</label>
+      <input id="setup-code" autocomplete="off" required>
       <label for="setup-user">Usuário</label>
       <input id="setup-user" autocomplete="username" required>
       <label for="setup-pass">Senha</label>
       <div class="passwrap">
-        <input id="setup-pass" type="password" autocomplete="new-password" required>
+        <input id="setup-pass" type="password" autocomplete="new-password" minlength="8" required>
         <button type="button" class="eye" data-for="setup-pass" aria-label="Mostrar senha"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>Mostrar</span></button>
       </div>
+      <p class="hint">A senha deve ter ao menos 8 caracteres.</p>
       <button class="big" type="submit">Criar administrador</button>
     </form>
   </div>
@@ -103,7 +106,7 @@
       <input id="reg-cpf" inputmode="numeric" required>
       <label for="reg-pass">Senha</label>
       <div class="passwrap">
-        <input id="reg-pass" type="password" autocomplete="new-password" required>
+        <input id="reg-pass" type="password" autocomplete="new-password" minlength="8" required>
         <button type="button" class="eye" data-for="reg-pass" aria-label="Mostrar senha"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>Mostrar</span></button>
       </div>
       <label for="reg-pass2">Confirmar senha</label>
@@ -111,6 +114,7 @@
         <input id="reg-pass2" type="password" autocomplete="new-password" required>
         <button type="button" class="eye" data-for="reg-pass2" aria-label="Mostrar senha"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>Mostrar</span></button>
       </div>
+      <p class="hint">A senha deve ter ao menos 8 caracteres.</p>
       <button class="big green" type="submit">Criar conta e entrar</button>
     </form>
   </div>
@@ -233,7 +237,7 @@
           <label for="cur-pass">Senha atual</label>
           <div class="passwrap"><input id="cur-pass" type="password" required><button type="button" class="eye" data-for="cur-pass" aria-label="Mostrar senha"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>Mostrar</span></button></div>
           <label for="new-pass">Nova senha</label>
-          <div class="passwrap"><input id="new-pass" type="password" required><button type="button" class="eye" data-for="new-pass" aria-label="Mostrar senha"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>Mostrar</span></button></div>
+          <div class="passwrap"><input id="new-pass" type="password" minlength="8" required><button type="button" class="eye" data-for="new-pass" aria-label="Mostrar senha"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>Mostrar</span></button></div>
           <button type="submit">Trocar senha</button>
         </form>
       </div>

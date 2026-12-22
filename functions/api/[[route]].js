@@ -10,6 +10,10 @@
 
 const ITERATIONS = 100000;
 const SESSION_DAYS = 30;
+const MIN_PASSWORD = 8;
+// Hash SHA-256 do código único de instalação do administrador (o código em
+// claro fica só com o dono; aqui vai só o hash, pois o repo pode ser público).
+const SETUP_CODE_HASH = "6213b2aaf89f1ac6f6fa6f14e73ab446a227577ad59f5ef44d94b38126009ee8";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -114,6 +118,59 @@ async function getSettings(db) {
   return db.prepare("SELECT * FROM settings WHERE id = 1").first();
 }
 
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function safeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+// Limite de tentativas (força bruta) guardado no D1 — funciona entre
+// instâncias do Worker, sem depender de memória do processo.
+let attemptsTableReady = false;
+async function ensureAttemptsTable(db) {
+  if (attemptsTableReady) return;
+  await db.prepare(
+    "CREATE TABLE IF NOT EXISTS login_attempts (key TEXT PRIMARY KEY, failures INTEGER NOT NULL DEFAULT 0, window_start TEXT NOT NULL, blocked_until TEXT NOT NULL DEFAULT '')")
+    .run();
+  attemptsTableReady = true;
+}
+function clientIp(request) {
+  return request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "sem-ip";
+}
+// Retorna true se a chave está bloqueada agora.
+async function rateLimited(db, key) {
+  await ensureAttemptsTable(db);
+  const row = await db.prepare("SELECT blocked_until FROM login_attempts WHERE key = ?").bind(key).first();
+  return !!(row && row.blocked_until && row.blocked_until > nowISO());
+}
+// Registra uma falha; 8 falhas em 15 min bloqueiam por 15 min.
+async function recordFailure(db, key) {
+  await ensureAttemptsTable(db);
+  const now = Date.now();
+  const row = await db.prepare("SELECT failures, window_start FROM login_attempts WHERE key = ?").bind(key).first();
+  let failures = 1;
+  let windowStart = new Date(now).toISOString();
+  if (row && now - Date.parse(row.window_start) < 15 * 60 * 1000) {
+    failures = row.failures + 1;
+    windowStart = row.window_start;
+  }
+  const blockedUntil = failures >= 8 ? new Date(now + 15 * 60 * 1000).toISOString() : "";
+  await db.prepare(
+    "INSERT INTO login_attempts (key, failures, window_start, blocked_until) VALUES (?, ?, ?, ?) " +
+    "ON CONFLICT(key) DO UPDATE SET failures = excluded.failures, window_start = excluded.window_start, blocked_until = excluded.blocked_until")
+    .bind(key, failures, windowStart, blockedUntil).run();
+}
+async function clearFailures(db, key) {
+  await ensureAttemptsTable(db);
+  await db.prepare("DELETE FROM login_attempts WHERE key = ?").bind(key).run();
+}
+const RATE_MSG = "Muitas tentativas. Aguarde 15 minutos e tente de novo.";
+
 // Garante que o aluno pertence ao responsável (ou existe, para o admin).
 async function studentOf(db, studentId, parentId) {
   const s = await db.prepare("SELECT * FROM students WHERE id = ?").bind(studentId).first();
@@ -126,16 +183,17 @@ export async function onRequest(context) {
   const { request, env, params } = context;
   if (!env.DB) return fail("Banco de dados não configurado (binding DB)", 500);
 
-  // CORS simples (mesma origem no Pages; liberado para testes locais).
+  // CORS restrito à própria origem (o app roda no mesmo domínio da API).
   if (request.method === "OPTIONS") {
-    return new Response(null, {
-      status: 204,
-      headers: {
-        "access-control-allow-origin": "*",
-        "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS",
-        "access-control-allow-headers": "Content-Type, Authorization",
-      },
-    });
+    const origin = request.headers.get("Origin") || "";
+    const own = new URL(request.url).origin;
+    const headers = {
+      "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS",
+      "access-control-allow-headers": "Content-Type, Authorization",
+      "vary": "Origin",
+    };
+    if (origin === own) headers["access-control-allow-origin"] = own;
+    return new Response(null, { status: 204, headers });
   }
 
   const segments = Array.isArray(params.route) ? params.route : [params.route].filter(Boolean);
@@ -152,11 +210,19 @@ export async function onRequest(context) {
     // ---------- POST /api/admin/setup ----------
     if (method === "POST" && segments.join("/") === "admin/setup") {
       const body = await bodyJSON(request);
-      const missing = requireFields(body, ["username", "password"]);
-      if (missing) return fail(`Campo obrigatório: ${missing}`);
-      if (String(body.password).length < 4) return fail("A senha deve ter ao menos 4 caracteres");
+      const missing = requireFields(body, ["username", "password", "setupCode"]);
+      if (missing) return fail(missing === "setupCode" ? "Informe o código de instalação" : `Campo obrigatório: ${missing}`);
       const existing = await db.prepare("SELECT id FROM admin WHERE id = 1").first();
       if (existing) return fail("Administrador já existe", 409);
+      const rlKey = "setup:" + clientIp(request);
+      if (await rateLimited(db, rlKey)) return fail(RATE_MSG, 429);
+      const codeHash = await sha256Hex(String(body.setupCode).trim().toUpperCase());
+      if (!safeEqual(codeHash, SETUP_CODE_HASH)) {
+        await recordFailure(db, rlKey);
+        return fail("Código de instalação incorreto", 403);
+      }
+      if (String(body.password).length < MIN_PASSWORD) return fail("A senha deve ter ao menos 8 caracteres");
+      await clearFailures(db, rlKey);
       const hash = await hashPassword(String(body.password));
       await db.prepare("INSERT INTO admin (id, username, password_hash) VALUES (1, ?, ?)")
         .bind(String(body.username).trim(), hash).run();
@@ -169,11 +235,15 @@ export async function onRequest(context) {
       const body = await bodyJSON(request);
       const missing = requireFields(body, ["username", "password"]);
       if (missing) return fail(`Campo obrigatório: ${missing}`);
+      const rlKey = "admin-login:" + clientIp(request) + ":" + String(body.username).trim().toLowerCase();
+      if (await rateLimited(db, rlKey)) return fail(RATE_MSG, 429);
       const admin = await db.prepare("SELECT * FROM admin WHERE username = ?")
         .bind(String(body.username).trim()).first();
       if (!admin || !(await verifyPassword(String(body.password), admin.password_hash))) {
+        await recordFailure(db, rlKey);
         return fail("Usuário ou senha inválidos", 401);
       }
+      await clearFailures(db, rlKey);
       const token = await createSession(db, "admin", "admin");
       return ok({ token });
     }
@@ -185,13 +255,16 @@ export async function onRequest(context) {
       const body = await bodyJSON(request);
       const missing = requireFields(body, ["currentPassword", "newPassword"]);
       if (missing) return fail(`Campo obrigatório: ${missing}`);
-      if (String(body.newPassword).length < 4) return fail("A nova senha deve ter ao menos 4 caracteres");
+      if (String(body.newPassword).length < MIN_PASSWORD) return fail("A nova senha deve ter ao menos 8 caracteres");
       const admin = await db.prepare("SELECT * FROM admin WHERE id = 1").first();
       if (!admin || !(await verifyPassword(String(body.currentPassword), admin.password_hash))) {
         return fail("Senha atual incorreta", 401);
       }
       await db.prepare("UPDATE admin SET password_hash = ? WHERE id = 1")
         .bind(await hashPassword(String(body.newPassword))).run();
+      // Derruba as outras sessões do admin (a atual continua).
+      await db.prepare("DELETE FROM sessions WHERE role = 'admin' AND token != ?")
+        .bind(session.token).run();
       return ok({});
     }
 
@@ -222,14 +295,29 @@ export async function onRequest(context) {
       const session = await auth(request, env, "admin");
       if (!session) return fail("Não autorizado", 401);
       const body = await bodyJSON(request);
+      const pixKey = String(body.pixKey || "").trim();
+      const pixKeyType = String(body.pixKeyType || "").trim();
+      const receiverName = String(body.receiverName || "").trim();
+      const city = String(body.city || "").trim();
+      const defaultAmount = body.defaultAmount === undefined || body.defaultAmount === null || body.defaultAmount === ""
+        ? 0 : Number(body.defaultAmount);
+      const dueDay = body.dueDay === undefined || body.dueDay === null ? 10 : Number(body.dueDay);
+      if (!isFinite(defaultAmount) || defaultAmount < 0) return fail("Valor padrão inválido: não pode ser negativo");
+      if (!Number.isInteger(dueDay) || dueDay < 1 || dueDay > 28) return fail("Dia do vencimento deve ser entre 1 e 28");
+      if (receiverName.length > 80 || city.length > 60) return fail("Nome do recebedor ou cidade muito longo");
+      if (pixKey) {
+        const types = ["cpf", "cnpj", "telefone", "email", "aleatoria"];
+        if (!types.includes(pixKeyType)) return fail("Tipo de chave Pix inválido");
+        const d = digits(pixKey);
+        if (pixKeyType === "cpf" && d.length !== 11) return fail("Chave Pix CPF deve ter 11 dígitos");
+        if (pixKeyType === "cnpj" && d.length !== 14) return fail("Chave Pix CNPJ deve ter 14 dígitos");
+        if (pixKeyType === "telefone" && (d.length < 10 || d.length > 13)) return fail("Chave Pix telefone inválida");
+        if (pixKeyType === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pixKey)) return fail("Chave Pix e-mail inválida");
+        if (pixKeyType === "aleatoria" && pixKey.length < 10) return fail("Chave Pix aleatória inválida");
+      }
       await db.prepare(
         "UPDATE settings SET pix_key = ?, pix_key_type = ?, receiver_name = ?, city = ?, default_amount = ?, due_day = ? WHERE id = 1")
-        .bind(
-          String(body.pixKey || ""), String(body.pixKeyType || ""),
-          String(body.receiverName || ""), String(body.city || ""),
-          Number(body.defaultAmount) || 0,
-          body.dueDay === undefined || body.dueDay === null ? 10 : parseInt(body.dueDay, 10) || 10,
-        ).run();
+        .bind(pixKey, pixKeyType, receiverName, city, defaultAmount, dueDay).run();
       return ok({});
     }
 
@@ -307,16 +395,23 @@ export async function onRequest(context) {
       const settings = await getSettings(db);
       const amount = Number(settings && settings.default_amount) || 0;
       if (!amount || amount <= 0) return fail("Defina o valor padrão nas configurações antes de gerar as faturas");
+      const reference = String(body.reference).trim();
       const actives = await db.prepare("SELECT id FROM students WHERE active = 1").all();
+      // Não duplica: aluno que já tem fatura com esta referência é pulado.
+      const existing = await db.prepare("SELECT student_id FROM invoices WHERE reference = ?")
+        .bind(reference).all();
+      const already = new Set((existing.results || []).map((r) => r.student_id));
       const created = nowISO();
       let count = 0;
+      let skipped = 0;
       for (const st of (actives.results || [])) {
+        if (already.has(st.id)) { skipped++; continue; }
         await db.prepare(
           "INSERT INTO invoices (id, student_id, amount, due_date, reference, status, reported_at, confirmed_at, created_at) VALUES (?, ?, ?, ?, ?, 'pendente', '', '', ?)")
-          .bind(uid(), st.id, amount, String(body.dueDate), String(body.reference), created).run();
+          .bind(uid(), st.id, amount, String(body.dueDate), reference, created).run();
         count++;
       }
-      return ok({ count }, 201);
+      return ok({ count, skipped }, 201);
     }
 
     // ---------- POST /api/admin/invoices/:id/confirm (admin) ----------
@@ -325,9 +420,17 @@ export async function onRequest(context) {
       if (!session) return fail("Não autorizado", 401);
       const inv = await db.prepare("SELECT * FROM invoices WHERE id = ?").bind(segments[2]).first();
       if (!inv) return fail("Fatura não encontrada", 404);
-      if (inv.status !== "aguardando") return fail("Só faturas aguardando confirmação podem ser marcadas como pagas", 409);
-      await db.prepare("UPDATE invoices SET status = 'pago', confirmed_at = ? WHERE id = ?")
-        .bind(nowISO(), segments[2]).run();
+      // PAGO só após o admin conferir o pagamento real no extrato — vale
+      // tanto para "aguardando" quanto para "pendente" (pai pagou mas não
+      // tocou em "Já paguei"). Fica registrado que foi o admin quem confirmou.
+      if (inv.status !== "aguardando" && inv.status !== "pendente") {
+        return fail("Esta fatura já está paga", 409);
+      }
+      try {
+        await db.prepare("ALTER TABLE invoices ADD COLUMN confirmed_by TEXT NOT NULL DEFAULT ''").run();
+      } catch { /* coluna já existe */ }
+      await db.prepare("UPDATE invoices SET status = 'pago', confirmed_at = ?, confirmed_by = ? WHERE id = ?")
+        .bind(nowISO(), inv.status === "pendente" ? "admin-direto" : "admin", segments[2]).run();
       return ok({});
     }
 
@@ -356,6 +459,24 @@ export async function onRequest(context) {
       return ok({});
     }
 
+    // ---------- POST /api/admin/parents/:id/reset-password (admin) ----------
+    if (method === "POST" && segments.length === 4 && segments[0] === "admin" && segments[1] === "parents" && segments[3] === "reset-password") {
+      const session = await auth(request, env, "admin");
+      if (!session) return fail("Não autorizado", 401);
+      const body = await bodyJSON(request);
+      const missing = requireFields(body, ["newPassword"]);
+      if (missing) return fail(`Campo obrigatório: ${missing}`);
+      if (String(body.newPassword).length < MIN_PASSWORD) return fail("A nova senha deve ter ao menos 8 caracteres");
+      const parent = await db.prepare("SELECT id FROM parents WHERE id = ?").bind(segments[2]).first();
+      if (!parent) return fail("Responsável não encontrado", 404);
+      await db.prepare("UPDATE parents SET password_hash = ? WHERE id = ?")
+        .bind(await hashPassword(String(body.newPassword)), segments[2]).run();
+      // Derruba as sessões antigas do responsável.
+      await db.prepare("DELETE FROM sessions WHERE role = 'parent' AND user_id = ?")
+        .bind(segments[2]).run();
+      return ok({});
+    }
+
     // ---------- POST /api/parents/register ----------
     if (method === "POST" && segments.join("/") === "parents/register") {
       const body = await bodyJSON(request);
@@ -365,11 +486,13 @@ export async function onRequest(context) {
       const cpf = digits(body.cpf);
       if (phone.length < 10) return fail("Telefone inválido (mínimo 10 dígitos)");
       if (cpf.length !== 11) return fail("CPF inválido (11 dígitos)");
-      if (String(body.password).length < 4) return fail("A senha deve ter ao menos 4 caracteres");
+      if (String(body.password).length < MIN_PASSWORD) return fail("A senha deve ter ao menos 8 caracteres");
       if (body.password !== body.confirmPassword) return fail("As senhas não conferem");
+      const rlKey = "register:" + clientIp(request);
+      if (await rateLimited(db, rlKey)) return fail(RATE_MSG, 429);
       const dup = await db.prepare("SELECT id FROM parents WHERE phone = ? OR cpf = ?")
         .bind(phone, cpf).first();
-      if (dup) return fail("Já existe um cadastro com este telefone ou CPF", 409);
+      if (dup) { await recordFailure(db, rlKey); return fail("Já existe um cadastro com este telefone ou CPF", 409); }
       const id = uid();
       await db.prepare(
         "INSERT INTO parents (id, name, phone, cpf, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)")
@@ -385,11 +508,15 @@ export async function onRequest(context) {
       const missing = requireFields(body, ["login", "password"]);
       if (missing) return fail(`Campo obrigatório: ${missing}`);
       const login = digits(body.login);
+      const rlKey = "parent-login:" + clientIp(request) + ":" + login;
+      if (await rateLimited(db, rlKey)) return fail(RATE_MSG, 429);
       const parent = await db.prepare("SELECT * FROM parents WHERE phone = ? OR cpf = ?")
         .bind(login, login).first();
       if (!parent || !(await verifyPassword(String(body.password), parent.password_hash))) {
+        await recordFailure(db, rlKey);
         return fail("Login ou senha inválidos", 401);
       }
+      await clearFailures(db, rlKey);
       const token = await createSession(db, "parent", parent.id);
       return ok({ token, parent: publicParent(parent) });
     }
@@ -482,6 +609,7 @@ export async function onRequest(context) {
 
     return fail("Rota não encontrada", 404);
   } catch (err) {
-    return fail("Erro interno: " + (err && err.message ? err.message : String(err)), 500);
+    console.error("Erro interno na API:", err && err.message ? err.message : String(err));
+    return fail("Erro interno. Tente de novo em alguns instantes.", 500);
   }
 }
